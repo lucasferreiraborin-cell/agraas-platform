@@ -33,19 +33,24 @@ export function detectarSeparador(primeiraLinha: string): "," | ";" | "\t" {
   return candidatos[0][1] > 0 ? candidatos[0][0] : ";";
 }
 
-/** Máquina de estados RFC 4180: aspas duplas escapam aspas, e quebra dentro de aspas é conteúdo. */
-export function parseCsvTexto(texto: string, separador?: string): { cabecalho: string[]; linhas: string[][]; separador: string } {
+/**
+ * Máquina de estados RFC 4180: aspas duplas escapam aspas, e quebra dentro de
+ * aspas é conteúdo. Devolve só registros não vazios (células com trim), cada um
+ * com a linha física onde começa — sem escolher cabeçalho.
+ */
+export function parseCsvRegistros(texto: string, sep: string): { linhas: string[][]; numeros: number[] } {
   const normalizado = texto.replace(/\r\n?/g, "\n");
-  const primeira = normalizado.split("\n").find(l => l.trim().length > 0) ?? "";
-  const sep = separador ?? detectarSeparador(primeira);
-
   const registros: string[][] = [];
+  const inicios: number[] = [];
   let campo = "";
   let registro: string[] = [];
   let entreAspas = false;
+  let linhaAtual = 1;
+  let inicio = 1;
 
   for (let i = 0; i < normalizado.length; i++) {
     const ch = normalizado[i];
+    if (ch === "\n") linhaAtual++;
     if (entreAspas) {
       if (ch === '"') {
         if (normalizado[i + 1] === '"') { campo += '"'; i++; }
@@ -55,14 +60,29 @@ export function parseCsvTexto(texto: string, separador?: string): { cabecalho: s
     }
     if (ch === '"') { entreAspas = true; continue; }
     if (ch === sep) { registro.push(campo); campo = ""; continue; }
-    if (ch === "\n") { registro.push(campo); registros.push(registro); registro = []; campo = ""; continue; }
+    if (ch === "\n") {
+      registro.push(campo); registros.push(registro); inicios.push(inicio);
+      registro = []; campo = ""; inicio = linhaAtual;
+      continue;
+    }
     campo += ch;
   }
-  if (campo.length > 0 || registro.length > 0) { registro.push(campo); registros.push(registro); }
+  if (campo.length > 0 || registro.length > 0) { registro.push(campo); registros.push(registro); inicios.push(inicio); }
 
-  const limpos = registros
-    .map(r => r.map(c => c.trim()))
-    .filter(r => r.some(c => c.length > 0));
+  const linhas: string[][] = [];
+  const numeros: number[] = [];
+  registros.forEach((r, i) => {
+    const limpo = r.map(c => c.trim());
+    if (limpo.some(c => c.length > 0)) { linhas.push(limpo); numeros.push(inicios[i]); }
+  });
+  return { linhas, numeros };
+}
+
+/** Primeira linha não vazia = cabeçalho; as demais alinhadas a ele. */
+export function parseCsvTexto(texto: string, separador?: string): { cabecalho: string[]; linhas: string[][]; separador: string } {
+  const primeira = texto.replace(/\r\n?/g, "\n").split("\n").find(l => l.trim().length > 0) ?? "";
+  const sep = separador ?? detectarSeparador(primeira);
+  const limpos = parseCsvRegistros(texto, sep).linhas;
 
   const cabecalho = limpos[0] ?? [];
   const linhas = limpos.slice(1).map(r => {

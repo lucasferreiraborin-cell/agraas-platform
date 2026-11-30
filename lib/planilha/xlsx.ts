@@ -113,8 +113,12 @@ function primeiraPlanilha(entradas: Map<string, Buffer>): string {
   return candidatos[0];
 }
 
-/** Lê a primeira planilha como tabela de strings (números ficam como o Excel gravou, ex.: "1234.5"). */
-export function lerXlsx(bytes: Buffer | Uint8Array): Tabela {
+/**
+ * Linhas não vazias da primeira planilha, cada uma com o número que o Excel
+ * mostra (atributo r de <row>). Sem escolher cabeçalho: quem chama decide —
+ * a importação de animais procura o cabeçalho abaixo de linhas de título.
+ */
+export function lerXlsxLinhas(bytes: Buffer | Uint8Array): { linhas: string[][]; numeros: number[] } {
   const entradas = lerZip(bytes);
 
   const shared: string[] = [];
@@ -122,10 +126,14 @@ export function lerXlsx(bytes: Buffer | Uint8Array): Tabela {
   if (ss) for (const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)) shared.push(textoDe(m[1]));
 
   const sheet = entradas.get(primeiraPlanilha(entradas))!.toString("utf8");
-  const linhasBrutas: string[][] = [];
+  const linhas: string[][] = [];
+  const numeros: number[] = [];
+  let anterior = 0;
 
-  for (const row of sheet.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
-    const corpo = row[1] ?? "";
+  for (const row of sheet.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+    const numero = Number(row[1].match(/\br="(\d+)"/)?.[1] ?? anterior + 1);
+    anterior = numero;
+    const corpo = row[2] ?? "";
     const celulas: string[] = [];
     for (const c of corpo.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const attrs = c[1];
@@ -148,10 +156,17 @@ export function lerXlsx(bytes: Buffer | Uint8Array): Tabela {
       while (celulas.length < idx) celulas.push("");
       celulas[idx] = valor.trim();
     }
-    linhasBrutas.push(celulas);
+    if (celulas.some(c => c.length > 0)) {
+      linhas.push(celulas);
+      numeros.push(numero);
+    }
   }
+  return { linhas, numeros };
+}
 
-  const naoVazias = linhasBrutas.filter(r => r.some(c => c.length > 0));
+/** Lê a primeira planilha como tabela de strings (números ficam como o Excel gravou, ex.: "1234.5"). */
+export function lerXlsx(bytes: Buffer | Uint8Array): Tabela {
+  const naoVazias = lerXlsxLinhas(bytes).linhas;
   const cabecalho = (naoVazias[0] ?? []).map(c => c.trim());
   const linhas = naoVazias.slice(1).map(r => {
     const out = r.slice(0, cabecalho.length);

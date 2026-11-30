@@ -71,6 +71,9 @@ const nextConfig: NextConfig = {
       // Planos ocultado enquanto pricing não está definido (foco 100% bovino,
       // decisão Lucas 06/07/2026). Página e código mantidos — só a rota redireciona.
       { source: "/planos", destination: "/em-breve", permanent: false },
+      // 26/11/2026: a tela antiga de importação duplicava animais (D-11). O
+      // importador novo (prévia, conferência, desfazer) fica no portal Gestão.
+      { source: "/migrar-dados", destination: "/gestao/importar", permanent: false },
     ];
   },
   async headers() {

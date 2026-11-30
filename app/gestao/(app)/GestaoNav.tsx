@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Home, FileText, Wallet, Package, Fuel, Layers, ClipboardCheck, Menu, X, ArrowUpRight,
+  Home, FileText, Wallet, Package, Fuel, Layers, ClipboardCheck, Menu, X, ArrowUpRight, Upload,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -19,6 +19,7 @@ export const GESTAO_ITENS: Item[] = [
   { href: "/gestao/estoque",    label: "Estoque",           curto: "Estoque", icon: Package,       desc: "Saldos, entrada de notas e saídas" },
   { href: "/gestao/atividades", label: "Atividades",        curto: "Atividades", icon: Layers,     desc: "Resultado por lavoura e criação" },
   { href: "/gestao/fechamento", label: "Fechamento do mês", curto: "Fechamento", icon: ClipboardCheck, desc: "Pronto para o contador" },
+  { href: "/gestao/importar",   label: "Importar planilhas", curto: "Importar", icon: Upload,        desc: "Rebanho e cadastros de outro sistema" },
 ];
 
 const NA_BARRA = ["/gestao", "/gestao/notas", "/gestao/financeiro", "/gestao/maquinas"];
