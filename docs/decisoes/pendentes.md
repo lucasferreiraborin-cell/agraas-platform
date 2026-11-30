@@ -91,6 +91,10 @@ atual.
 ### D-12 · Migration 171 — score sem `session_replication_role` *(17/11)*
 **Padrão assumido:** escrita e testada **pelo caminho da API** (não pelo
 console SQL), aplicada só com "aplica 171". Junta-se a 169/170 na fila.
+**Evidência (30/11):** logs do Postgres de 17/11 — 4.907 erros 42501
+`permission denied to set parameter "session_replication_role"`, vindos do
+PostgREST (`authenticator`) no INSERT em `weights`. Ensaio desfeito em
+produção: 171 + 179 rodam sem erro e são idempotentes.
 **Muda quando vier:** pesagem, aplicação, movimentação, RFID e certificação
 voltam a gravar pelo site e pelo app.
 

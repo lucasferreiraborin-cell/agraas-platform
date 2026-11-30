@@ -3,9 +3,35 @@
 > **Página viva.** Responde "onde estamos?" sem você precisar perguntar.
 > Atualizada ao fim de cada bloco de trabalho, antes do commit.
 >
-> **Última atualização:** 25/11/2026 · Agraas Gestão no ar e verificado em produção (17 telas, baixa/desfazer, XML → contas a pagar, isolamento entre clientes) · onboarding guiado `/gestao/comecar` publicado · em construção: OS + custo da safra (174/175), foto da nota + de-para (176), bancos + conciliação (177), multiusuário (178), importador + correção do score (171/179), pacote do contador · pendências antigas: D-11 (limpeza FSJBE), D-12 (171)
+> **Última atualização:** 30/11/2026 · Gestão no ar (Início, Notas, Contas, Máquinas, Fechamento, pacote do contador, foto da nota) · Estoque e Importador publicados, "em ativação" até aplicar 176+181 (+182 demo) e 171+179 — ensaio em produção (desfeito) passou nas cinco · bug de gravação pela API (pesagem e afins) **confirmado nos logs de 17/11** → 171 · aguardando ordem: aplicar migrations, D-11 (limpeza FSJBE) → 180
 
 
+
+---
+
+## 30/11/2026 — ensaio das migrations + bug do score confirmado nos logs
+
+- **Ensaio contra produção, sempre desfeito** (texto executado = arquivo, md5 conferido):
+  176, 181, 182, 171 e 179 rodam sem erro e são idempotentes; 180 não rodada. Nada ficou
+  gravado — conferido depois: 0 tabelas novas, funções originais, dados da demo intactos.
+- **Estoque (176+181+182):** os números da 182 batem — diesel 1.968 L a R$ 6,27/L, ureia
+  16 t, mancozebe 1.100 kg; entradas R$ 143.582,00 − saídas R$ 35.766,69 = R$ 107.815,30 em
+  estoque (diferença de arredondamento de R$ 0,01). Entrada da nota, saída, saldo
+  insuficiente, estorno e auditoria (quem fez, antes/depois) funcionam; FSJBE barrada em toda
+  escrita e leitura cruzada.
+- **Importador (171+179):** lote, trava contra lote simultâneo, reenvio idempotente,
+  conferência, score e desfazer funcionam; FSJBE e anônimo barrados.
+- **Bug confirmado nos logs:** 4.907 erros 42501 `permission denied to set parameter
+  "session_replication_role"` em 17/11 (a partir de 19:16 UTC), vindos do PostgREST
+  (`authenticator`) no INSERT em `weights`. Pesagem pelo site e app falha (provado); pelo
+  mesmo gatilho, aplicação, movimentação, RFID, certificação e eventos. 0 pesagens desde
+  17/11; última em 10/04. O ensaio via MCP não reproduz (sessão `postgres`) — a prova é o
+  log. A 171 tira o parâmetro privilegiado.
+- **Ajustes para a próxima migration (não bloqueiam):** revogar `anon` em
+  `produto_apelidos` (consistência; a RLS já barra); padronizar a guarda de admin (a 179
+  deixa admin escrever em outro cliente, a 181 recusa).
+- **Aguardando ordem do Lucas:** "aplica estoque" (176+181, +182 demo), "aplica 171+179",
+  D-11 → 180.
 
 ---
 
