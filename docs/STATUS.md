@@ -34,7 +34,19 @@
   de 7 animais → prévia → gravação → conferência 100% → score → desfazer (demo voltou a 23
   animais, nada sobrou). `/pesagens` e `/aplicacoes` listam só os animais do próprio cliente,
   paginando (antes a conta admin via os de todos e a lista parava em 1.000).
-- **Financeiro gerencial (Onda 2) publicado em código, 183 NÃO aplicada:** abas Hoje · 15 dias ·
+- **Ordens do Lucas para a demo (01/12): Financeiro, segurança, vacina e trava — aplicadas**,
+  cada uma com ensaio desfeito antes:
+  - 183 Financeiro: conta mensal × 3 → 1 aberta + 2 previsões, fornecedor criado sozinho,
+    sem categoria recusa, lançar em outro cliente recusa (42501).
+  - 169 segurança: o ensaio abortou na guarda — animal_seals, batch_lots e batch_lot_animals
+    só tinham as policies legadas. A 169 ganhou a policy por cliente nessas três antes do drop
+    (nenhuma é lida pelo app). Depois: 0 policies legadas; FSJBE não vê nem altera score/selo da
+    demo; demo vê os seus 23 scores; users_profile fechado para escrita.
+  - 170 vacina: aplicação sem lote grava e o score recalcula. Pendência conhecida: sem produto
+    escolhido, a carência digitada é zerada por outro trigger (trg_calculate_withdrawal).
+  - 180 trava: código repetido no mesmo cliente → recusado (23505); `/animais/novo` mostra
+    "Já existe um animal com o código X nesta conta".
+- **Financeiro gerencial (Onda 2) publicado em código, 183 aplicada em 01/12:** abas Hoje · 15 dias ·
   Vencidos · Por fornecedor · Por categoria · Projeção; conta sem nota com categoria obrigatória,
   fornecedor e recorrência ("todo mês por N meses" como previsão); motivo no desfazer da baixa;
   "lançada por / pagamento registrado por". Sem a 183, a tela de Contas segue como antes.

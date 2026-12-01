@@ -154,7 +154,13 @@ export default function NovoAnimalPage() {
     }).select("id").single();
 
     if (error || !newAnimal) {
-      showToast("Erro ao salvar — tente novamente", "error");
+      // 23505 = índice único (cliente, código): o código já existe nesta conta.
+      showToast(
+        error?.code === "23505"
+          ? `Já existe um animal com o código ${internalCode} nesta conta. Use outro código ou abra o cadastro existente.`
+          : "Erro ao salvar — tente novamente",
+        "error",
+      );
       setLoading(false);
       return;
     }

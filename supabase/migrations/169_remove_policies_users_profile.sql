@@ -29,9 +29,45 @@
 --
 -- Idempotente (IF EXISTS). NÃO APLICAR sem ordem expressa do Lucas (D-10).
 -- Rollback: supabase/rollbacks/169_down.sql
+--
+-- Revisão 01/12/2026 (ensaio em produção antes de aplicar): a premissa acima
+-- vale só para animal_scores e slaughter_records. animal_seals, batch_lots e
+-- batch_lot_animals tinham APENAS as policies *_same_property — o DO de guarda
+-- abortou o ensaio, como devia. Antes do drop, esta migration agora cria a
+-- policy por cliente nessas três (via animal → cliente e propriedade → cliente,
+-- com o bypass de admin do padrão do projeto). Nenhuma das três é lida pelo app
+-- hoje (app/ e lib/ conferidos); o passaporte público lê pelo service role.
 -- ============================================================================
 
 BEGIN;
+
+DROP POLICY IF EXISTS animal_seals_client_isolation ON public.animal_seals;
+CREATE POLICY animal_seals_client_isolation ON public.animal_seals
+  FOR ALL TO authenticated
+  USING (public.is_admin() OR animal_id IN (
+    SELECT a.id FROM public.animals a WHERE a.client_id = public.get_my_client_id()))
+  WITH CHECK (public.is_admin() OR animal_id IN (
+    SELECT a.id FROM public.animals a WHERE a.client_id = public.get_my_client_id()));
+
+DROP POLICY IF EXISTS batch_lots_client_isolation ON public.batch_lots;
+CREATE POLICY batch_lots_client_isolation ON public.batch_lots
+  FOR ALL TO authenticated
+  USING (public.is_admin() OR property_id IN (
+    SELECT p.id FROM public.properties p WHERE p.client_id = public.get_my_client_id()))
+  WITH CHECK (public.is_admin() OR property_id IN (
+    SELECT p.id FROM public.properties p WHERE p.client_id = public.get_my_client_id()));
+
+DROP POLICY IF EXISTS batch_lot_animals_client_isolation ON public.batch_lot_animals;
+CREATE POLICY batch_lot_animals_client_isolation ON public.batch_lot_animals
+  FOR ALL TO authenticated
+  USING (public.is_admin() OR (
+    animal_id IN (SELECT a.id FROM public.animals a WHERE a.client_id = public.get_my_client_id())
+    AND lot_id IN (SELECT l.id FROM public.batch_lots l JOIN public.properties p ON p.id = l.property_id
+                    WHERE p.client_id = public.get_my_client_id())))
+  WITH CHECK (public.is_admin() OR (
+    animal_id IN (SELECT a.id FROM public.animals a WHERE a.client_id = public.get_my_client_id())
+    AND lot_id IN (SELECT l.id FROM public.batch_lots l JOIN public.properties p ON p.id = l.property_id
+                    WHERE p.client_id = public.get_my_client_id())));
 
 DO $$
 DECLARE t text;
