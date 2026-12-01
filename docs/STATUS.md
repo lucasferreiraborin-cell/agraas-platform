@@ -46,6 +46,14 @@
     escolhido, a carência digitada é zerada por outro trigger (trg_calculate_withdrawal).
   - 180 trava: código repetido no mesmo cliente → recusado (23505); `/animais/novo` mostra
     "Já existe um animal com o código X nesta conta".
+- **Testado pelo site (demo, computador e celular), 01/12:** Financeiro (conta mensal × 3 → 1
+  aberta + 2 previsões na projeção; pagar e desfazer com motivo; auditoria com usuário), vacina
+  sem lote (a tela de `/aplicacoes` exigia lote — corrigida: sem lote com saldo, grava sem lote e
+  avisa), trava (código repetido → 409 e aviso claro), painel abre. Registros de teste de vacina
+  apagados pelo app; a conta de diarista mensal ficou na demo (serve para mostrar recorrência).
+- **Fora do ar por falta de crédito na conta da Anthropic do site:** análises do painel
+  (`/api/insights/produtor` → 500 "credit balance is too low") e, pela mesma conta, leitura de
+  nota por foto/PDF. Nota em XML não depende disso. Ação do Lucas: recarregar crédito.
 - **Financeiro gerencial (Onda 2) publicado em código, 183 aplicada em 01/12:** abas Hoje · 15 dias ·
   Vencidos · Por fornecedor · Por categoria · Projeção; conta sem nota com categoria obrigatória,
   fornecedor e recorrência ("todo mês por N meses" como previsão); motivo no desfazer da baixa;

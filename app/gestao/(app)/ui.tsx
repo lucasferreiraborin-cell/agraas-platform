@@ -29,7 +29,8 @@ export function Kpi({ rotulo, valor, detalhe, tom = "neutro", href }: {
   const corpo = (
     <div className="h-full min-w-0 rounded-3xl border border-[var(--border)] bg-white p-4 shadow-[var(--shadow-soft)] transition sm:p-5">
       <p className="text-[.74rem] font-medium text-[var(--text-muted)]">{rotulo}</p>
-      <p className={`mt-1.5 truncate text-[clamp(1.05rem,5vw,1.4rem)] font-semibold tracking-[-0.03em] tabular-nums sm:text-[1.65rem] ${TOM_TEXTO[tom]}`} title={valor}>{valor}</p>
+      {/* 4vw: "-R$ 246.670,00" cabe no cartão de meia largura a 390px (5vw cortava com "…") */}
+      <p className={`mt-1.5 truncate text-[clamp(0.92rem,4vw,1.4rem)] font-semibold tracking-[-0.03em] tabular-nums sm:text-[1.65rem] ${TOM_TEXTO[tom]}`} title={valor}>{valor}</p>
       {detalhe && <p className="mt-1 text-[.78rem] text-[var(--text-muted)]">{detalhe}</p>}
     </div>
   );
