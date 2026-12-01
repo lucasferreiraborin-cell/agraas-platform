@@ -36,8 +36,9 @@ export default async function Inicio() {
       .eq("client_id", clientId).eq("status", "aberto").lte("vencimento", somaDias(hoje, 7)).limit(1000),
     supabase.from("titulos_financeiros").select(COLUNAS_TITULO)
       .eq("client_id", clientId).eq("status", "pago").gte("data_baixa", mes.inicio).lte("data_baixa", mes.fim).limit(2000),
+    // aberto/pago (e não "≠ cancelado"): previsão (183) não é pendência de centro.
     supabase.from("titulos_financeiros").select("id", { count: "exact", head: true })
-      .eq("client_id", clientId).neq("status", "cancelado").is("centro_custo_id", null)
+      .eq("client_id", clientId).in("status", ["aberto", "pago"]).is("centro_custo_id", null)
       .gte("vencimento", mes.inicio).lte("vencimento", mes.fim),
     supabase.from("abastecimentos").select("data, litros, preco_litro, centro_custo_id")
       .eq("client_id", clientId).gte("data", desdeDiesel).lte("data", hoje).limit(3000),

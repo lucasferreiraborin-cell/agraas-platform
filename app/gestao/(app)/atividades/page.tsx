@@ -41,8 +41,9 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
   if (centrosQ.error) throw new Error("Falha ao carregar centros de custo.");
 
   const [titulosQ, abastQ] = await Promise.all([
+    // aberto/pago (e não "≠ cancelado"): previsão (183) não entra no resultado.
     supabase.from("titulos_financeiros").select("tipo, valor, status, vencimento, data_baixa, valor_baixa, centro_custo_id, natureza")
-      .eq("client_id", clientId).neq("status", "cancelado")
+      .eq("client_id", clientId).in("status", ["aberto", "pago"])
       .gte("vencimento", periodo.inicio).lte("vencimento", periodo.fim).limit(5000),
     supabase.from("abastecimentos").select("data, litros, preco_litro, centro_custo_id")
       .eq("client_id", clientId).gte("data", periodo.inicio).lte("data", periodo.fim).limit(5000),

@@ -43,3 +43,24 @@ export function tabelaAusente(error: { code?: string; message?: string } | null 
   if (!error) return false;
   return error.code === "42P01" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message ?? "");
 }
+
+/**
+ * true quando falta uma COLUNA (migration nova ainda não aplicada): 42703 no
+ * select/filtro/ordem; PGRST204 no corpo de um insert/update.
+ */
+export function colunaAusente(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return error.code === "42703" || error.code === "PGRST204" || /column .+ does not exist|could not find the .+ column/i.test(error.message ?? "");
+}
+
+/** true quando falta uma FUNÇÃO chamada por rpc(): PGRST202 (cache) ou 42883. */
+export function funcaoAusente(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return error.code === "PGRST202" || error.code === "42883" || /could not find the function/i.test(error.message ?? "");
+}
+
+/** Tabela, coluna, função ou relação ainda não criada: a tela mostra "em ativação". */
+export function recursoAusente(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return tabelaAusente(error) || colunaAusente(error) || funcaoAusente(error) || error.code === "PGRST200";
+}

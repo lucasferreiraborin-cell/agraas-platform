@@ -21,7 +21,7 @@ export type CentroRow = {
 export type TituloRow = {
   tipo: "pagar" | "receber" | string;
   valor: number | string;
-  status: "aberto" | "pago" | "cancelado" | string;
+  status: "aberto" | "pago" | "cancelado" | "previsto" | string;
   vencimento: string;
   data_baixa: string | null;
   valor_baixa: number | string | null;
@@ -93,7 +93,8 @@ export type ResultadoGeral = {
 
 /**
  * Custo = títulos a pagar + diesel abastecido (litros × preço). Receita = títulos
- * a receber. Regime por vencimento no período; cancelados ficam de fora.
+ * a receber. Regime por vencimento no período; cancelados ficam de fora, e as
+ * previsões (status 'previsto', migration 183) também — não são dívida ainda.
  * Compra com natureza 'estoque' (diesel) NÃO entra como custo: o custo do diesel
  * é reconhecido no abastecimento (consumo), evitando contar duas vezes.
  */
@@ -116,7 +117,7 @@ export function resultadoPorCentro(
   const alvo = (id: string | null) => pega(id && conhecidos.has(id) ? id : null);
 
   for (const t of titulos) {
-    if (t.status === "cancelado" || !noPeriodo(t.vencimento, periodo)) continue;
+    if (t.status === "cancelado" || t.status === "previsto" || !noPeriodo(t.vencimento, periodo)) continue;
     if (t.tipo === "pagar" && t.natureza && t.natureza !== "custo") continue;
     const a = alvo(t.centro_custo_id);
     if (t.tipo === "pagar") a.pagar += toNum(t.valor);

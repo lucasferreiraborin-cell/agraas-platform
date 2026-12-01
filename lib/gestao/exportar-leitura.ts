@@ -108,8 +108,9 @@ export async function carregarPacote(db: Db, clientId: string, periodo: Periodo)
   const fimTs = `${somaDias(fim, 1)}T03:00:00Z`;
 
   const [titulos, abertos, abast, maquinas, centros, contas, notas, notasSemData, anteriores, anterioresSemData] = await Promise.all([
+    // Previsão (183) não vai para o contador: ainda não é dívida nem pagamento.
     lerTodas<TituloExport>((de, ate, c) => db.from("titulos_financeiros").select(COLUNAS_TITULO, contagem(c))
-      .eq("client_id", clientId)
+      .eq("client_id", clientId).neq("status", "previsto")
       .or(`and(vencimento.gte.${inicio},vencimento.lte.${fim}),and(data_baixa.gte.${inicio},data_baixa.lte.${fim})`)
       .order("id").range(de, ate)),
     lerTodas<TituloExport>((de, ate, c) => db.from("titulos_financeiros").select(COLUNAS_TITULO, contagem(c))

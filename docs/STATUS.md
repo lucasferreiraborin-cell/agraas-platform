@@ -29,6 +29,15 @@
   3.019 → **1.810 animais**, 0 códigos repetidos. Ensaio desfeito antes (2 execuções, a 2ª não
   faz nada). Rollback: `supabase/rollbacks/184_down.sql`. Trava de duplicidade (180) segue
   pedindo ordem.
+- **Testado pelo site depois do deploy:** pesagem direta em `/pesagens` grava e o score recalcula
+  em 2 s (pesagem de teste apagada em seguida pelo próprio app); importador: planilha sintética
+  de 7 animais → prévia → gravação → conferência 100% → score → desfazer (demo voltou a 23
+  animais, nada sobrou). `/pesagens` e `/aplicacoes` listam só os animais do próprio cliente,
+  paginando (antes a conta admin via os de todos e a lista parava em 1.000).
+- **Financeiro gerencial (Onda 2) publicado em código, 183 NÃO aplicada:** abas Hoje · 15 dias ·
+  Vencidos · Por fornecedor · Por categoria · Projeção; conta sem nota com categoria obrigatória,
+  fornecedor e recorrência ("todo mês por N meses" como previsão); motivo no desfazer da baixa;
+  "lançada por / pagamento registrado por". Sem a 183, a tela de Contas segue como antes.
 - **Achado:** 15 filtros `.eq("status", "Ativo")` escondiam os animais gravados como "active"
   (toda a FSJBE e o importador novo). Passam a `.in("status", STATUS_ANIMAL_ATIVO)`
   (`lib/animal-status.ts`).

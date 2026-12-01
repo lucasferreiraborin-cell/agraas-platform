@@ -2,16 +2,20 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { contextoGestao, tabelaAusente } from "@/lib/gestao/contexto";
+import { contextoGestao, funcaoAusente, recursoAusente, tabelaAusente } from "@/lib/gestao/contexto";
 import { hojeISO } from "@/lib/gestao/format";
+import { documentoContraparte, NATUREZAS, type Natureza } from "@/lib/gestao/financeiro-visoes";
 
 const FORMAS = ["Pix", "Boleto", "Transferência", "Dinheiro", "Cartão"] as const;
 const ROTA = "/gestao/financeiro";
+const EM_ATIVACAO = "O módulo ainda está em ativação. Tente em instantes.";
 
 export type EstadoNovo = {
   erro?: string;
   valores?: Record<string, string>;
 };
+
+type ErroPg = { code?: string; message?: string } | null;
 
 function texto(fd: FormData, nome: string, max = 200): string {
   const v = fd.get(nome);
@@ -58,8 +62,28 @@ function destino(voltar: string, params: Record<string, string>): string {
   const sp = new URLSearchParams(qs);
   sp.delete("aviso");
   sp.delete("erro");
+  sp.delete("n");
+  sp.delete("p");
   for (const [k, v] of Object.entries(params)) sp.set(k, v);
   return `${caminho}?${sp.toString()}`;
+}
+
+/** Mensagem das funções da 183 (22023/P0002 já vêm escritas para o usuário). */
+function mensagemDoBanco(error: NonNullable<ErroPg>, padrao: string): string {
+  if (funcaoAusente(error) || recursoAusente(error)) return EM_ATIVACAO;
+  if (error.code === "22023" || error.code === "P0002") {
+    const m = (error.message ?? "").trim();
+    return m ? `${m.charAt(0).toUpperCase()}${m.slice(1)}.` : padrao;
+  }
+  if (error.code === "23514") return "Escolha a categoria da conta (sem “Outros”).";
+  if (error.code === "42501") return "Esta conta não pode ser alterada por este acesso.";
+  return padrao;
+}
+
+function revalidarContas() {
+  revalidatePath(ROTA);
+  revalidatePath(ROTA, "layout");
+  revalidatePath("/gestao");
 }
 
 export async function darBaixa(fd: FormData) {
@@ -81,6 +105,7 @@ export async function darBaixa(fd: FormData) {
     .eq("id", id).eq("client_id", ctx.clientId).maybeSingle();
   if (atual && valorBaixa < Number(atual.valor) - 0.005) redirect(destino(voltar, { erro: "parcial" }));
 
+  // Quem baixou fica na auditoria pelo trigger da 181 (usuário da sessão).
   const { data, error } = await ctx.supabase
     .from("titulos_financeiros")
     .update({ status: "pago", data_baixa: dataBaixa, valor_baixa: valorBaixa, forma_pagamento: forma })
@@ -92,8 +117,7 @@ export async function darBaixa(fd: FormData) {
   if (error) redirect(destino(voltar, { erro: tabelaAusente(error) ? "ativacao" : "falha" }));
   if (!data || data.length === 0) redirect(destino(voltar, { erro: "nao-encontrado" }));
 
-  revalidatePath(ROTA);
-  revalidatePath("/gestao");
+  revalidarContas();
   redirect(destino(voltar, { aviso: "baixa" }));
 }
 
@@ -102,6 +126,23 @@ export async function desfazerBaixa(fd: FormData) {
   const voltar = texto(fd, "voltar", 500);
   const id = texto(fd, "id", 60);
   if (!UUID.test(id)) redirect(destino(voltar, { erro: "nao-encontrado" }));
+
+  // Com a 183: estorno com motivo (vai para a auditoria). Sem ela, o desfazer de sempre.
+  if (texto(fd, "gerencial", 2) === "1") {
+    const motivo = texto(fd, "motivo", 300).replace(/\s+/g, " ");
+    if (motivo.length < 3) redirect(destino(voltar, { erro: "motivo" }));
+    const { error } = await ctx.supabase.rpc("estornar_baixa_titulo", { p_cliente: ctx.clientId, p_titulo: id, p_motivo: motivo });
+    if (!error) {
+      revalidarContas();
+      redirect(destino(voltar, { aviso: "desfeita" }));
+    }
+    if (!funcaoAusente(error)) {
+      console.error("[gestao/financeiro] estorno:", error.code, error.message);
+      redirect(destino(voltar, {
+        erro: error.code === "P0002" || /titulo_nao_pago/.test(error.message ?? "") ? "nao-encontrado" : error.code === "22023" ? "motivo" : "falha",
+      }));
+    }
+  }
 
   const { data, error } = await ctx.supabase
     .from("titulos_financeiros")
@@ -114,14 +155,20 @@ export async function desfazerBaixa(fd: FormData) {
   if (error) redirect(destino(voltar, { erro: tabelaAusente(error) ? "ativacao" : "falha" }));
   if (!data || data.length === 0) redirect(destino(voltar, { erro: "nao-encontrado" }));
 
-  revalidatePath(ROTA);
-  revalidatePath("/gestao");
+  revalidarContas();
   redirect(destino(voltar, { aviso: "desfeita" }));
 }
 
+const CAMPOS_NOVO = [
+  "tipo", "descricao", "contraparte", "contraparte_doc", "fornecedor_id", "valor", "vencimento", "modo", "parcelas", "meses",
+  "previsto", "categoria", "categoria_sugerida", "natureza", "centro", "notas",
+] as const;
+
 export async function criarLancamento(_prev: EstadoNovo, fd: FormData): Promise<EstadoNovo> {
   const ctx = await contextoGestao();
+  if (texto(fd, "gerencial", 2) === "1") return criarGerencial(ctx, fd);
 
+  // ── Formulário de antes da 183 (sem categoria): igual ao que já estava no ar.
   const valores = {
     tipo: texto(fd, "tipo", 10),
     descricao: texto(fd, "descricao", 160),
@@ -152,7 +199,7 @@ export async function criarLancamento(_prev: EstadoNovo, fd: FormData): Promise<
       .eq("id", valores.centro)
       .eq("client_id", ctx.clientId)
       .maybeSingle();
-    if (ec) return falha(tabelaAusente(ec) ? "O módulo ainda está em ativação. Tente em instantes." : "Não foi possível validar o centro de custo.");
+    if (ec) return falha(tabelaAusente(ec) ? EM_ATIVACAO : "Não foi possível validar o centro de custo.");
     if (!c) return falha("Centro de custo não encontrado.");
     centroId = c.id as string;
   }
@@ -178,12 +225,176 @@ export async function criarLancamento(_prev: EstadoNovo, fd: FormData): Promise<
 
   const { error } = await ctx.supabase.from("titulos_financeiros").insert(linhas);
   if (error) {
+    // A 183 entrou entre abrir a tela e salvar: agora a conta pede categoria.
+    if (error.code === "23514") return falha("Agora a conta pede categoria. Atualize a página para ver o formulário novo.");
     return falha(tabelaAusente(error)
-      ? "O módulo ainda está em ativação. Tente em instantes."
+      ? EM_ATIVACAO
       : "Não foi possível salvar. Confira os dados e tente de novo.");
   }
 
-  revalidatePath(ROTA);
-  revalidatePath("/gestao");
+  revalidarContas();
   redirect(`${ROTA}?tipo=${valores.tipo}&aviso=criado&n=${n}`);
+}
+
+/** Lançamento com a 183: categoria obrigatória, fornecedor, natureza, parcelas ou recorrência, previsão. */
+async function criarGerencial(ctx: Awaited<ReturnType<typeof contextoGestao>>, fd: FormData): Promise<EstadoNovo> {
+  const valores = Object.fromEntries(CAMPOS_NOVO.map((k) => [k, texto(fd, k, k === "notas" ? 500 : k === "descricao" ? 160 : 200)])) as Record<(typeof CAMPOS_NOVO)[number], string>;
+  const falha = (erro: string): EstadoNovo => ({ erro, valores: { ...valores, gerencial: "1" } });
+
+  const tipo = valores.tipo;
+  if (tipo !== "pagar" && tipo !== "receber") return falha("Escolha se é conta a pagar ou a receber.");
+  const descricao = valores.descricao.replace(/\s+/g, " ");
+  if (descricao.length < 2) return falha("Descreva a conta em poucas palavras.");
+  if (!UUID.test(valores.categoria)) return falha("Escolha a categoria. Sem ela o gasto não aparece nos relatórios.");
+  const valor = parseValor(valores.valor);
+  if (valor === null) return falha("Informe um valor maior que zero.");
+  if (!dataValida(valores.vencimento)) return falha("Informe uma data de vencimento válida.");
+
+  const modo = valores.modo === "parcelado" || valores.modo === "recorrente" ? valores.modo : "unico";
+  let parcelas = 1;
+  let meses: number | null = null;
+  if (modo === "parcelado") {
+    parcelas = Number(valores.parcelas);
+    if (!Number.isInteger(parcelas) || parcelas < 2 || parcelas > 60) return falha("Parcele de 2 a 60 vezes.");
+    if (Math.floor((valor * 100) / parcelas) < 1) return falha("O valor é pequeno demais para tantas parcelas.");
+  } else if (modo === "recorrente") {
+    meses = Number(valores.meses);
+    if (!Number.isInteger(meses) || meses < 2 || meses > 60) return falha("Repita de 2 a 60 meses.");
+  }
+
+  let natureza: Natureza | null = null;
+  if (tipo === "pagar" && valores.natureza) {
+    if (!(NATUREZAS as string[]).includes(valores.natureza)) return falha("Escolha como a conta entra no resultado.");
+    natureza = valores.natureza as Natureza;
+  }
+
+  const fornecedorId = tipo === "pagar" && UUID.test(valores.fornecedor_id) ? valores.fornecedor_id : null;
+  const nome = valores.contraparte.replace(/\s+/g, " ").slice(0, 120);
+  const doc = fornecedorId ? "" : documentoContraparte(valores.contraparte_doc);
+  if (doc === null) return falha("CPF ou CNPJ inválido. Confira os números ou deixe em branco.");
+  if (doc && !nome) return falha(tipo === "pagar" ? "Informe o nome do fornecedor." : "Informe o nome do cliente.");
+
+  const centro = valores.centro && UUID.test(valores.centro) ? valores.centro : null;
+  if (valores.centro && !centro) return falha("Centro de custo inválido.");
+
+  const { data, error } = await ctx.supabase.rpc("criar_titulo_avulso", {
+    p_cliente: ctx.clientId,
+    p_tipo: tipo,
+    p_descricao: descricao,
+    p_valor: valor,
+    p_vencimento: valores.vencimento,
+    p_categoria: valores.categoria,
+    p_fornecedor: fornecedorId,
+    p_contraparte_nome: fornecedorId ? null : nome || null,
+    p_contraparte_doc: fornecedorId ? null : doc || null,
+    p_centro: centro,
+    p_natureza: natureza,
+    p_parcelas: parcelas,
+    p_repetir_meses: meses,
+    p_previsto: valores.previsto === "1",
+    p_notas: valores.notas || null,
+    p_categoria_sugerida: valores.categoria_sugerida === "1",
+  });
+  if (error) {
+    if (!funcaoAusente(error) && error.code !== "22023" && error.code !== "P0002") {
+      console.error("[gestao/financeiro] criar_titulo_avulso:", error.code, error.message);
+    }
+    return falha(mensagemDoBanco(error, "Não foi possível salvar. Confira os dados e tente de novo."));
+  }
+
+  const r = (data ?? {}) as { quantidade?: number; previstos?: number };
+  const n = Number(r.quantidade ?? 1);
+  const p = Number(r.previstos ?? 0);
+  revalidarContas();
+  if (modo === "recorrente") redirect(`${ROTA}?tipo=${tipo}&aviso=recorrente&n=${n}&p=${p}`);
+  if (p > 0) redirect(`${ROTA}?tipo=${tipo}&aviso=previsto&n=${p}`);
+  redirect(`${ROTA}?tipo=${tipo}&aviso=criado&n=${n}`);
+}
+
+/** Usa a taxonomia sugerida (sem "Outros") e volta ao formulário. */
+export async function semearCategoriasFinanceiro(fd: FormData) {
+  const ctx = await contextoGestao();
+  const tipo = texto(fd, "tipo", 10) === "receber" ? "receber" : "pagar";
+  const { error } = await ctx.supabase.rpc("semear_categorias_gerenciais", { p_client: ctx.clientId });
+  if (error) {
+    console.error("[gestao/financeiro] semear categorias:", error.code, error.message);
+    redirect(`${ROTA}/novo?tipo=${tipo}&erro=${recursoAusente(error) ? "ativacao" : "categorias"}`);
+  }
+  revalidarContas();
+  redirect(`${ROTA}/novo?tipo=${tipo}&aviso=categorias`);
+}
+
+/* ───────────────────────────── Previsões ───────────────────────────── */
+
+function voltarDaPrevisao(fd: FormData): string {
+  const v = texto(fd, "voltar", 500);
+  return v.startsWith(ROTA) && !v.startsWith("//") ? v : ROTA;
+}
+
+/** Previsão → conta (valor real) ou ligada a uma nota. */
+export async function oficializarPrevisto(fd: FormData) {
+  const ctx = await contextoGestao();
+  const id = texto(fd, "id", 60);
+  const voltar = voltarDaPrevisao(fd);
+  const pagina = `${ROTA}/previsto/${UUID.test(id) ? id : ""}`;
+  const erroNaPagina = (erro: string) => `${pagina}?erro=${erro}&voltar=${encodeURIComponent(voltar)}`;
+  if (!UUID.test(id)) redirect(destino(voltar, { erro: "previsto" }));
+
+  const modo = texto(fd, "modo", 10) === "nota" ? "nota" : "valor";
+  let valor: number | null = null;
+  let vencimento: string | null = null;
+  let nota: string | null = null;
+  if (modo === "valor") {
+    valor = parseValor(texto(fd, "valor", 30));
+    if (valor === null) redirect(erroNaPagina("valor"));
+    vencimento = texto(fd, "vencimento", 10);
+    if (!dataValida(vencimento)) redirect(erroNaPagina("data"));
+  } else {
+    nota = texto(fd, "nota", 60);
+    if (!UUID.test(nota)) redirect(erroNaPagina("nota"));
+  }
+
+  const { data, error } = await ctx.supabase.rpc("oficializar_titulo_previsto", {
+    p_cliente: ctx.clientId, p_titulo: id, p_valor: valor, p_vencimento: vencimento, p_nota: nota,
+  });
+  if (error) {
+    if (/titulo_nao_previsto/.test(error.message ?? "")) redirect(destino(voltar, { erro: "previsto" }));
+    if (funcaoAusente(error) || recursoAusente(error)) redirect(erroNaPagina("ativacao"));
+    console.error("[gestao/financeiro] oficializar:", error.code, error.message);
+    redirect(erroNaPagina(/rejeitada ou arquivada/.test(error.message ?? "") ? "nota-rejeitada"
+      : /nota não encontrada/.test(error.message ?? "") ? "nota"
+      : /sem número de parcela/.test(error.message ?? "") ? "nota-parcela" : "falha"));
+  }
+  const modoFeito = String((data as { modo?: string } | null)?.modo ?? "aberto");
+  revalidarContas();
+  redirect(destino(voltar, { aviso: modoFeito === "substituido" ? "substituido" : modoFeito === "ligado" ? "ligado" : "oficializado" }));
+}
+
+/** Cancela a previsão (ou esta e as próximas da mesma série). */
+export async function cancelarPrevisto(fd: FormData) {
+  const ctx = await contextoGestao();
+  const id = texto(fd, "id", 60);
+  const voltar = voltarDaPrevisao(fd);
+  if (!UUID.test(id)) redirect(destino(voltar, { erro: "previsto" }));
+  const serie = texto(fd, "escopo", 12) === "seguintes";
+
+  const { data: atual, error: e1 } = await ctx.supabase.from("titulos_financeiros")
+    .select("id, vencimento, recorrencia_id")
+    .eq("id", id).eq("client_id", ctx.clientId).eq("status", "previsto").maybeSingle();
+  if (e1) redirect(destino(voltar, { erro: recursoAusente(e1) ? "ativacao" : "falha" }));
+  if (!atual) redirect(destino(voltar, { erro: "previsto" }));
+
+  // O trigger da 181 registra cada cancelamento (quem e quando) na auditoria.
+  let q = ctx.supabase.from("titulos_financeiros").update({ status: "cancelado" })
+    .eq("client_id", ctx.clientId).eq("status", "previsto");
+  q = serie && atual.recorrencia_id
+    ? q.eq("recorrencia_id", atual.recorrencia_id as string).gte("vencimento", atual.vencimento as string)
+    : q.eq("id", id);
+  const { data, error } = await q.select("id");
+  if (error) {
+    console.error("[gestao/financeiro] cancelar previsão:", error.code, error.message);
+    redirect(destino(voltar, { erro: "falha" }));
+  }
+  revalidarContas();
+  redirect(destino(voltar, { aviso: "previsto-cancelado", n: String(data?.length ?? 0) }));
 }

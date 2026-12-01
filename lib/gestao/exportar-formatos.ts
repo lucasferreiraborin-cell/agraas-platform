@@ -66,7 +66,7 @@ export function documentoNota(n: Pick<NotaRef, "numero" | "serie" | "modelo"> | 
 
 export const TIPO_TITULO: Record<string, string> = { pagar: "A pagar", receber: "A receber" };
 export const MOVIMENTO: Record<string, string> = { pagar: "Pagamento", receber: "Recebimento" };
-export const STATUS_TITULO: Record<string, string> = { aberto: "Em aberto", pago: "Pago", cancelado: "Cancelado" };
+export const STATUS_TITULO: Record<string, string> = { aberto: "Em aberto", pago: "Pago", cancelado: "Cancelado", previsto: "Previsto" };
 export const ORIGEM: Record<string, string> = {
   manual: "Lançamento manual", nfe: "Nota fiscal", planilha: "Planilha", tag: "Tag de abastecimento",
 };

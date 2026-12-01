@@ -36,13 +36,14 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
   const [titulosQ, vencidosQ, semCentroQ, abastQ, centrosQ, notasQ, notasLegQ] = await Promise.all([
     supabase.from("titulos_financeiros")
       .select("tipo, valor, status, vencimento, data_baixa, valor_baixa, centro_custo_id, natureza")
-      .eq("client_id", clientId).neq("status", "cancelado")
+      // aberto/pago (e não "≠ cancelado"): previsão (183) não entra no fechamento.
+      .eq("client_id", clientId).in("status", ["aberto", "pago"])
       .or(`and(vencimento.gte.${periodo.inicio},vencimento.lte.${periodo.fim}),and(data_baixa.gte.${periodo.inicio},data_baixa.lte.${periodo.fim})`)
       .limit(5000),
     supabase.from("titulos_financeiros").select("id", { count: "exact", head: true })
       .eq("client_id", clientId).eq("status", "aberto").lte("vencimento", venceAte),
     supabase.from("titulos_financeiros").select("id", { count: "exact", head: true })
-      .eq("client_id", clientId).neq("status", "cancelado").is("centro_custo_id", null)
+      .eq("client_id", clientId).in("status", ["aberto", "pago"]).is("centro_custo_id", null)
       .gte("vencimento", periodo.inicio).lte("vencimento", periodo.fim),
     supabase.from("abastecimentos").select("data, litros, preco_litro, centro_custo_id")
       .eq("client_id", clientId).gte("data", periodo.inicio).lte("data", periodo.fim).limit(5000),

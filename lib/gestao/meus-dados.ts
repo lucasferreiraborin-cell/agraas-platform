@@ -152,7 +152,7 @@ function definicoes(d: DadosMeusDados, caminhoXml: Map<string, string>): Def[] {
         col.cod("numero_parcela", "Parcela (ex.: 001, 1/3)."),
         col.num("valor", "Valor do título (R$).", 2),
         col.dia("vencimento", "Data de vencimento."),
-        col.txt("status", "aberto, pago ou cancelado."),
+        col.txt("status", "aberto, pago, cancelado ou previsto (lançamento previsto, ainda sem conta)."),
         col.dia("data_baixa", "Data do pagamento ou recebimento."),
         col.num("valor_baixa", "Valor pago ou recebido (R$).", 2),
         col.txt("forma_pagamento", "Pix, boleto, transferência, dinheiro, cartão..."),
