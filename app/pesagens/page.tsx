@@ -1,6 +1,6 @@
 "use client";
 
-import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
+import { carregarAnimaisAtivosDoCliente, clienteDoUsuario } from "@/lib/animais-ativos";
 import { supabase } from "@/lib/supabase";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -34,20 +34,25 @@ export default function PesagensPage() {
       setLoadError(null);
 
       try {
-        const { data, error } = await supabase
-          .from("animals")
-          .select("id, internal_code, agraas_id")
-          .in("status", STATUS_ANIMAL_ATIVO)
-          .order("internal_code", { ascending: true });
+        const clientId = await clienteDoUsuario(supabase);
+        if (!clientId) {
+          setLoadError("Sessão inválida. Faça login novamente.");
+          setAnimals([]);
+          return;
+        }
 
-        if (error) {
-          console.error("Erro ao buscar animais:", error);
+        const { animais, erro } = await carregarAnimaisAtivosDoCliente<AnimalRow>(
+          supabase, clientId, "id, internal_code, agraas_id",
+        );
+
+        if (erro) {
+          console.error("Erro ao buscar animais:", erro);
           setLoadError("Não foi possível carregar os animais.");
           setAnimals([]);
           return;
         }
 
-        const loaded = (data ?? []) as AnimalRow[];
+        const loaded = animais;
         setAnimals(loaded);
         setBatchRows(loaded.map(a => ({ animalId: a.id, weight: "", selected: false })));
       } catch (err) {

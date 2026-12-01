@@ -1,6 +1,6 @@
 "use client";
 
-import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
+import { carregarAnimaisAtivosDoCliente } from "@/lib/animais-ativos";
 import { supabase } from "@/lib/supabase";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -80,12 +80,11 @@ export default function AplicacoesPage() {
         return;
       }
 
-      const { data: animalsData, error: animalsError } = await supabase
-        .from("animals")
-        .select("id, internal_code")
-        .eq("client_id", resolvedClientId) // filtro multi-tenant explícito
-        .in("status", STATUS_ANIMAL_ATIVO)
-        .order("internal_code", { ascending: true });
+      // filtro multi-tenant explícito + paginação (a API corta em 1.000 linhas)
+      const { animais: animalsData, erro: animalsError } =
+        await carregarAnimaisAtivosDoCliente<{ id: string; internal_code: string | null }>(
+          supabase, resolvedClientId, "id, internal_code",
+        );
 
       if (animalsError) {
         console.error("Erro ao buscar animais:", animalsError);
