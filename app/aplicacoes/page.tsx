@@ -181,8 +181,14 @@ export default function AplicacoesPage() {
       return;
     }
 
-    if (!manualMode && (!productId || !batchId)) {
-      alert("Selecione produto e lote.");
+    // Produto sem lote com saldo (vacina comprada fora do estoque): registra
+    // sem lote e sem baixar estoque. Com lote disponível, o lote é obrigatório.
+    if (!manualMode && !productId) {
+      alert("Selecione o produto.");
+      return;
+    }
+    if (!manualMode && filteredBatches.length > 0 && !batchId) {
+      alert("Selecione o lote.");
       return;
     }
 
@@ -233,7 +239,7 @@ export default function AplicacoesPage() {
       return;
     }
 
-    alert(manualMode ? "Aplicação registrada." : "Aplicação registrada com baixa automática no estoque.");
+    alert(manualMode || !batchId ? "Aplicação registrada." : "Aplicação registrada com baixa automática no estoque.");
 
     setAnimalId("");
     setProductId("");
@@ -412,8 +418,9 @@ export default function AplicacoesPage() {
                 )}
 
                 {productId && filteredBatches.length === 0 && (
-                  <div className="rounded-2xl border border-[rgba(214,69,69,0.18)] bg-[rgba(214,69,69,0.08)] px-4 py-4 text-sm leading-6 text-[var(--danger)]">
-                    Não há lote disponível com saldo para este produto.
+                  <div className="rounded-2xl border border-[rgba(204,140,40,0.25)] bg-[rgba(204,140,40,0.08)] px-4 py-4 text-sm leading-6 text-[var(--text-primary)]">
+                    Sem lote com saldo no estoque para este produto. A aplicação é registrada
+                    sem lote e não baixa estoque — dê entrada na nota para controlar o saldo.
                   </div>
                 )}
               </>
