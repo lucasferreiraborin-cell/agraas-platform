@@ -23,6 +23,12 @@
 - **Achado:** `/pesagens`, `/aplicacoes`, `/custos`, `/estoque` (antigo, 3 telas) e `/lotes`
   (2 telas) criavam o próprio client do supabase-js, que não lê a sessão do cookie → rodavam
   como anônimo (lista vazia, gravação barrada). Passam a usar `@/lib/supabase`.
+- **D-11 feita (184, ordem do Lucas "Apaga as cópias"):** 1.209 cópias da carga de 17/11 —
+  idênticas ao 1º registro do código em todos os campos de cadastro e sem nenhuma referência —
+  foram para `public._backup_d11_animais` (RLS, leitura só admin) e saíram de `animals`. FSJBE:
+  3.019 → **1.810 animais**, 0 códigos repetidos. Ensaio desfeito antes (2 execuções, a 2ª não
+  faz nada). Rollback: `supabase/rollbacks/184_down.sql`. Trava de duplicidade (180) segue
+  pedindo ordem.
 - **Achado:** 15 filtros `.eq("status", "Ativo")` escondiam os animais gravados como "active"
   (toda a FSJBE e o importador novo). Passam a `.in("status", STATUS_ANIMAL_ATIVO)`
   (`lib/animal-status.ts`).

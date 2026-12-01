@@ -89,6 +89,8 @@ atual.
 **Muda quando vier:** painel, rebanho e contas CPC 29 da FSJBE voltam ao real.
 **Decidida (30/11, Lucas: "Apaga as cópias"):** A — apagar só as cópias, com
 backup antes, por migration versionada. A trava (180) segue pedindo ordem própria.
+**Aplicada em 01/12/2026** (migration 184): FSJBE 3.019 → 1.810 animais; 1.209 cópias
+em `public._backup_d11_animais`.
 
 ### D-12 · Migration 171 — score sem `session_replication_role` *(17/11)*
 **Padrão assumido:** escrita e testada **pelo caminho da API** (não pelo
