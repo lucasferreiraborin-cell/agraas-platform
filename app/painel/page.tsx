@@ -1,3 +1,4 @@
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -239,7 +240,7 @@ export default async function PainelPage() {
       .from("animals")
       .select("id, internal_code, agraas_id, birth_date, current_property_id")
       .eq("client_id", clientId)
-      .eq("status", "Ativo"),
+      .in("status", STATUS_ANIMAL_ATIVO),
 
     // weights não tem client_id — fetch all; alerta só usa animal_ids do passport (já filtrado)
     supabaseServer

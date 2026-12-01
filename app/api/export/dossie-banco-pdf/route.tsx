@@ -8,6 +8,7 @@
  * (BB, Bradesco, Sicredi, Pronaf). Sem dados sensíveis brutos.
  */
 
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { createSupabaseServiceClient } from "@/lib/supabase-service";
@@ -80,7 +81,7 @@ export async function GET(req: NextRequest) {
     db.from("producer_scores").select("*").eq("client_id", clientId).single(),
     db.from("farm_scores").select("*").eq("client_id", clientId),
     db.from("properties").select("id, name, city, state, area_hectares").eq("client_id", clientId),
-    db.from("animals").select("*", { count: "exact", head: true }).eq("client_id", clientId).eq("status", "Ativo"),
+    db.from("animals").select("*", { count: "exact", head: true }).eq("client_id", clientId).in("status", STATUS_ANIMAL_ATIVO),
   ]);
 
   if (!producer) return new Response("Produtor não encontrado", { status: 404 });

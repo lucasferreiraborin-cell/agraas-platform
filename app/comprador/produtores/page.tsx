@@ -5,6 +5,7 @@
  * Score médio do rebanho, propriedades, animais ativos. Drill-down futuro.
  */
 
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { createSupabaseServiceClient } from "@/lib/supabase-service";
 import PersonaShell from "@/app/components/personas/PersonaShell";
 import { requirePersona, FRIGORIFICO_ROUTES } from "@/lib/persona-resolver";
@@ -51,7 +52,7 @@ export default async function FrigorificoProdutoresPage() {
   }
 
   const { data: animals } = producerIds.length
-    ? await db.from("animals").select("client_id", { count: "exact" }).eq("status", "Ativo").in("client_id", producerIds)
+    ? await db.from("animals").select("client_id", { count: "exact" }).in("status", STATUS_ANIMAL_ATIVO).in("client_id", producerIds)
     : { data: [] };
   const animalsByClient = new Map<string, number>();
   for (const a of animals ?? []) {

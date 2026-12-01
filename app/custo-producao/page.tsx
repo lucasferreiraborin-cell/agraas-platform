@@ -1,3 +1,4 @@
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { getCotacaoArroba } from "@/lib/cotacao";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export default async function CustoProducaoPage() {
     { data: lotsData },
   ] = await Promise.all([
     supabase.from("animal_cost_summary").select("animal_id, total_input_cost, total_cost"),
-    supabase.from("animals").select("id, internal_code, breed, sex").eq("status", "Ativo").order("internal_code"),
+    supabase.from("animals").select("id, internal_code, breed, sex").in("status", STATUS_ANIMAL_ATIVO).order("internal_code"),
     supabase.from("weights").select("animal_id, weight").order("weighing_date", { ascending: false }),
     supabase.from("animal_scores").select("animal_id, total_score"),
     supabase.from("animal_lot_assignments").select("animal_id, lot_id").is("exit_date", null),

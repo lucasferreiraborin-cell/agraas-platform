@@ -87,6 +87,8 @@ inteira de 17/11 e reimportar do zero.
 **Padrão assumido:** nada é apagado sem ordem; ninguém sobe de novo pela tela
 atual.
 **Muda quando vier:** painel, rebanho e contas CPC 29 da FSJBE voltam ao real.
+**Decidida (30/11, Lucas: "Apaga as cópias"):** A — apagar só as cópias, com
+backup antes, por migration versionada. A trava (180) segue pedindo ordem própria.
 
 ### D-12 · Migration 171 — score sem `session_replication_role` *(17/11)*
 **Padrão assumido:** escrita e testada **pelo caminho da API** (não pelo
@@ -95,6 +97,7 @@ console SQL), aplicada só com "aplica 171". Junta-se a 169/170 na fila.
 `permission denied to set parameter "session_replication_role"`, vindos do
 PostgREST (`authenticator`) no INSERT em `weights`. Ensaio desfeito em
 produção: 171 + 179 rodam sem erro e são idempotentes.
+**Aplicada em 01/12/2026** (ordem do Lucas em 30/11: "Pode testar e ativar").
 **Muda quando vier:** pesagem, aplicação, movimentação, RFID e certificação
 voltam a gravar pelo site e pelo app.
 

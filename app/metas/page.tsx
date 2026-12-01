@@ -1,3 +1,4 @@
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { Target } from "lucide-react";
 import GoalForm from "@/app/components/GoalForm";
@@ -30,7 +31,7 @@ export default async function MetasPage() {
 
   const [{ data: goalsData }, { data: animalsData }, { data: weightsData }] = await Promise.all([
     supabase.from("animal_goals").select("*").order("category").order("target_age_days"),
-    supabase.from("animals").select("id, sex, birth_date, status").eq("status", "Ativo"),
+    supabase.from("animals").select("id, sex, birth_date, status").in("status", STATUS_ANIMAL_ATIVO),
     supabase.from("weights").select("animal_id, weight, weighing_date").order("weighing_date", { ascending: false }),
   ]);
 

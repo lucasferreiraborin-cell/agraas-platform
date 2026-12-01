@@ -8,6 +8,7 @@
  * Sugestão do Mourão (JBS). Decisão-suporte — não é recomendação de investimento.
  */
 
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -35,7 +36,7 @@ export default async function HedgePage() {
   const cotacao = await getCotacaoArroba();
 
   const { data: animals } = await supabase
-    .from("animals").select("id").eq("client_id", clientId).eq("status", "Ativo");
+    .from("animals").select("id").eq("client_id", clientId).in("status", STATUS_ANIMAL_ATIVO);
   const animalIds = (animals ?? []).map((a) => a.id);
 
   if (animalIds.length === 0) {

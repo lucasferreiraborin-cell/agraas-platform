@@ -1,5 +1,6 @@
 "use client";
 
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -36,7 +37,7 @@ export default function MovimentacoesPage() {
         supabase
           .from("animals")
           .select("id, internal_code, status")
-          .eq("status", "Ativo")
+          .in("status", STATUS_ANIMAL_ATIVO)
           .order("internal_code", { ascending: true }),
         supabase
           .from("properties")

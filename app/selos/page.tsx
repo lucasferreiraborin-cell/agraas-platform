@@ -1,3 +1,4 @@
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import Link from "next/link";
 
@@ -25,7 +26,7 @@ export default async function SelosPage() {
   const supabase = await createSupabaseServerClient();
   const [{ data: cacheData }, { data: animalsData }] = await Promise.all([
     supabase.from("agraas_master_passport_cache").select("animal_id, score_json"),
-    supabase.from("animals").select("id, internal_code, nickname, agraas_id").eq("status", "Ativo"),
+    supabase.from("animals").select("id, internal_code, nickname, agraas_id").in("status", STATUS_ANIMAL_ATIVO),
   ]);
 
   const cache = (cacheData ?? []) as CacheRow[];

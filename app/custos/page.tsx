@@ -1,15 +1,10 @@
 "use client";
 
+import { supabase } from "@/lib/supabase";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@supabase/supabase-js";
 import { Beef, Layers, DollarSign, Activity } from "lucide-react";
 import { KpiCard } from "@/app/components/ui/KpiCard";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-);
 
 type AnimalRow = {
   id: string;

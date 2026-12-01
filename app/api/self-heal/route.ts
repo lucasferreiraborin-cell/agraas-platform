@@ -17,6 +17,7 @@
  * é IDEMPOTENTE — chamar várias vezes não causa dano.
  */
 
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { refreshAllSignals } from "@/lib/market-intelligence";
@@ -266,7 +267,7 @@ async function internalGenerateBriefing() {
     { data: marketSignalsTop },
     { data: insightsToday },
   ] = await Promise.all([
-    db.from("animals").select("*", { count: "exact", head: true }).eq("status", "Ativo"),
+    db.from("animals").select("*", { count: "exact", head: true }).in("status", STATUS_ANIMAL_ATIVO),
     db.from("animal_scores").select("total_score").in("algorithm_version", ["v3", "v3.1", "v3.2"]),
     db.from("properties").select("*", { count: "exact", head: true }),
     db.from("market_signals").select("source, kind, title, summary, raw_value, raw_unit, priority, published_at")

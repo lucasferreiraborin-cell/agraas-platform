@@ -1,15 +1,11 @@
 "use client";
 
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
+import { supabase } from "@/lib/supabase";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@supabase/supabase-js";
 import { ActionGuard } from "@/app/components/ui/ActionGuard";
 import { KpiCard } from "@/app/components/ui/KpiCard";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-);
 
 type AnimalRow = {
   id: string;
@@ -88,7 +84,7 @@ export default function AplicacoesPage() {
         .from("animals")
         .select("id, internal_code")
         .eq("client_id", resolvedClientId) // filtro multi-tenant explícito
-        .eq("status", "Ativo")
+        .in("status", STATUS_ANIMAL_ATIVO)
         .order("internal_code", { ascending: true });
 
       if (animalsError) {

@@ -1,3 +1,4 @@
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { getCotacaoArroba } from "@/lib/cotacao";
 import { DollarSign } from "lucide-react";
@@ -39,7 +40,7 @@ export default async function FinanceiroPage() {
     supabase.from("applications").select("application_date, total_cost, product_name"),
     supabase.from("fiscal_notes").select("data_emissao, valor_total").eq("status", "validada"),
     supabase.from("stock_batches").select("quantity, unit_cost"),
-    supabase.from("animals").select("id, category").eq("status", "Ativo"),
+    supabase.from("animals").select("id, category").in("status", STATUS_ANIMAL_ATIVO),
     supabase.from("animal_scores").select("animal_id, total_score"),
     supabase.from("slaughter_records").select("slaughter_date, total_value"),
   ]);

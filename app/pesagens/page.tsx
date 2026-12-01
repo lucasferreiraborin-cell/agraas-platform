@@ -1,16 +1,12 @@
 "use client";
 
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
+import { supabase } from "@/lib/supabase";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@supabase/supabase-js";
 import { Scale as ScaleIcon, TrendingUp as TrendingUpIcon, Weight as WeightIcon, Activity as ActivityIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ActionGuard } from "@/app/components/ui/ActionGuard";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-);
 
 type AnimalRow = {
   id: string;
@@ -41,7 +37,7 @@ export default function PesagensPage() {
         const { data, error } = await supabase
           .from("animals")
           .select("id, internal_code, agraas_id")
-          .eq("status", "Ativo")
+          .in("status", STATUS_ANIMAL_ATIVO)
           .order("internal_code", { ascending: true });
 
         if (error) {
@@ -362,7 +358,7 @@ function GmdSection({ animals }: { animals: AnimalRow[] }) {
   const [period, setPeriod] = useState(90);
   const [gmdData, setGmdData] = useState<{ code: string; gmd: number }[]>([]);
   const [loadingGmd, setLoadingGmd] = useState(false);
-  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+  const sb = supabase;
 
   useEffect(() => {
     async function calc() {

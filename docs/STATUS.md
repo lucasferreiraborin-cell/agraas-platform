@@ -3,9 +3,29 @@
 > **Página viva.** Responde "onde estamos?" sem você precisar perguntar.
 > Atualizada ao fim de cada bloco de trabalho, antes do commit.
 >
-> **Última atualização:** 30/11/2026 · Gestão no ar (Início, Notas, Contas, Máquinas, Fechamento, pacote do contador, foto da nota) · Estoque e Importador publicados, "em ativação" até aplicar 176+181 (+182 demo) e 171+179 — ensaio em produção (desfeito) passou nas cinco · bug de gravação pela API (pesagem e afins) **confirmado nos logs de 17/11** → 171 · aguardando ordem: aplicar migrations, D-11 (limpeza FSJBE) → 180
+> **Última atualização:** 01/12/2026 · Estoque, Importador e correção do score **ativos em produção** (176, 181, 182, 171, 179 aplicadas por ordem do Lucas; texto conferido por md5) e testados pelo site · 8 telas da plataforma antiga rodavam sem login (pesagem, aplicações, lotes, estoque antigo, custos) → corrigidas · filtro de animal ativo aceita "Ativo" e "active" · em andamento: limpeza das cópias da FSJBE (D-11, ordem dada) e Financeiro gerencial (183, só código) · aguardando ordem: segurança (169), aplicação sem lote (170), trava de duplicidade (180)
 
 
+
+---
+
+## 01/12/2026 — ativação em produção
+
+- **Aplicadas** (ordem do Lucas, 30/11: "Pode testar e ativar"): 176, 181, 182 (demo), 171, 179.
+  Caminho: endpoint de migrations da Management API (o mesmo do MCP, registra no ledger),
+  texto saído do arquivo por script, com guarda que aborta se o md5 do corpo não bater. A 181
+  entrou pelo agente antes de ele cair no limite do plano; o corpo gravado no ledger bate com o
+  arquivo (md5 conferido). Contagens de animais da demo e da FSJBE inalteradas.
+- **Testado pelo site (conta demo):** Estoque abre com R$ 107.815,30 parados e 2 itens abaixo do
+  mínimo; entrada da NF-e 12345 (40 SC → 1.200 KG, R$ 3,27/KG) e o desfazer com motivo — a nota
+  voltou para "a conferir" e o produto ficou lembrado; abastecimento de 200 L no Trator 1 →
+  saída do tanque a R$ 6,27/L, ligada à máquina e ao centro, com responsável gravado.
+- **Achado:** `/pesagens`, `/aplicacoes`, `/custos`, `/estoque` (antigo, 3 telas) e `/lotes`
+  (2 telas) criavam o próprio client do supabase-js, que não lê a sessão do cookie → rodavam
+  como anônimo (lista vazia, gravação barrada). Passam a usar `@/lib/supabase`.
+- **Achado:** 15 filtros `.eq("status", "Ativo")` escondiam os animais gravados como "active"
+  (toda a FSJBE e o importador novo). Passam a `.in("status", STATUS_ANIMAL_ATIVO)`
+  (`lib/animal-status.ts`).
 
 ---
 

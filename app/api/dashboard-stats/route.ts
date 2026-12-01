@@ -1,3 +1,4 @@
+import { STATUS_ANIMAL_ATIVO } from "@/lib/animal-status";
 import { NextRequest, NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -34,7 +35,7 @@ const fetchHerdStats = (clientId: string) =>
         .from("animals")
         .select("id")
         .eq("client_id", clientId)
-        .eq("status", "Ativo");
+        .in("status", STATUS_ANIMAL_ATIVO);
       if (animalErr) console.error("[dashboard-stats] animals:", animalErr.message);
       const animalIds = (animalRows ?? []).map(a => a.id);
       const totalAnimals = animalIds.length;
