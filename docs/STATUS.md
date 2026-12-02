@@ -51,6 +51,12 @@
   sem lote (a tela de `/aplicacoes` exigia lote — corrigida: sem lote com saldo, grava sem lote e
   avisa), trava (código repetido → 409 e aviso claro), painel abre. Registros de teste de vacina
   apagados pelo app; a conta de diarista mensal ficou na demo (serve para mostrar recorrência).
+- **Conta demo arrumada para a demo (185, 02/12):** as contas antigas da demo (seed e notas) estavam
+  "Sem categoria" (≈ R$ 514 mil) na visão Por categoria; agora cada uma está na sua categoria
+  (adubos, sementes, energia, arrendamento, diesel, salários, sal mineral, IATF, rações,
+  manutenção, venda de gado e de grãos). Criada a categoria "Arrendamento de terra e pasto" — falta
+  na taxonomia sugerida para todos (próximo ajuste). Painel da plataforma: top animais passou a
+  mostrar só os do próprio cliente (a conta admin via animais da FSJBE).
 - **Fora do ar por falta de crédito na conta da Anthropic do site:** análises do painel
   (`/api/insights/produtor` → 500 "credit balance is too low") e, pela mesma conta, leitura de
   nota por foto/PDF. Nota em XML não depende disso. Ação do Lucas: recarregar crédito.
