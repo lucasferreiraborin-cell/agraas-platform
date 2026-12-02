@@ -151,6 +151,18 @@ export default function SidebarNav() {
 
   return (
     <nav className="flex-1 overflow-y-auto px-4 py-5">
+      {/* ── Agraas Gestão (mini ERP) — outro portal, outro layout raiz: <a>, não Link ── */}
+      <a
+        href="/gestao"
+        className="mb-4 flex items-center justify-between rounded-2xl border border-white/15 bg-white/[0.08] px-3.5 py-3 text-white transition hover:bg-white/[0.14]"
+      >
+        <span className="flex flex-col">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">Mini ERP do agro</span>
+          <span className="text-[15px] font-semibold tracking-[-0.02em]">Agraas Gestão</span>
+        </span>
+        <ArrowUpRight size={16} className="text-white/70" aria-hidden />
+      </a>
+
       {/* ── PINNED (sempre visível, 7 itens) ────────────────────────────── */}
       <div className="space-y-0.5">
         {PINNED.map((item) => (

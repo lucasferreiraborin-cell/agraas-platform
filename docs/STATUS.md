@@ -51,6 +51,12 @@
   sem lote (a tela de `/aplicacoes` exigia lote — corrigida: sem lote com saldo, grava sem lote e
   avisa), trava (código repetido → 409 e aviso claro), painel abre. Registros de teste de vacina
   apagados pelo app; a conta de diarista mensal ficou na demo (serve para mostrar recorrência).
+- **Login de demonstração sem admin (187, 02/12):** a fazenda demo passou a ser do usuário
+  `demo@agraas.com.br` (papel cliente: vê só a fazenda demo, inclusive na plataforma de rastreio);
+  `lucas@agraas.com.br` segue admin numa ficha própria, vazia — recebe a fazenda simulada (próximo
+  trabalho). Senha com o Lucas. Pedido do Lucas: link e login para parceiro e sócios.
+- **Menu da plataforma ganhou o acesso "Agraas Gestão"** (quem está logado não via o Gestão no
+  site). Atividades: formulário "Novo centro" recolhido até pedir (página mais curta).
 - **Conta demo arrumada para a demo (185, 02/12):** as contas antigas da demo (seed e notas) estavam
   "Sem categoria" (≈ R$ 514 mil) na visão Por categoria; agora cada uma está na sua categoria
   (adubos, sementes, energia, arrendamento, diesel, salários, sal mineral, IATF, rações,

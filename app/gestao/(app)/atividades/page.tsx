@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 const SETORES: Setor[] = ["pecuaria", "agricultura", "apoio"];
 
-type Params = { mes?: string; ok?: string; erro?: string };
+type Params = { mes?: string; ok?: string; erro?: string; novo?: string };
 
 export default async function Atividades({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
@@ -67,7 +67,7 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
       <Titulo
         titulo="Atividades"
         subtitulo="Cada centro de custo reúne as contas e o diesel de uma parte da fazenda."
-        acao={<Link href="#novo" className={btnPrimario}>Novo centro</Link>}
+        acao={<Link href={`${sp.mes ? `?mes=${encodeURIComponent(sp.mes)}&novo=1` : "?novo=1"}#novo`} className={btnPrimario}>Novo centro</Link>}
       />
 
       {sp.ok && (
@@ -167,14 +167,27 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
       )}
 
       <div id="novo" className="mt-10 scroll-mt-24">
-        <Cartao titulo="Novo centro de custo">
-          {sp.erro && (
-            <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-[.85rem] font-medium text-[var(--danger)]">
-              {sp.erro.slice(0, 160)}
+        {/* Formulário recolhido: a página fica curta; abre pelo botão "Novo centro",
+            quando a conta ainda não tem centro ou quando o envio voltou com erro. */}
+        {sp.novo || sp.erro || centros.length === 0 ? (
+          <Cartao titulo="Novo centro de custo">
+            {sp.erro && (
+              <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-[.85rem] font-medium text-[var(--danger)]">
+                {sp.erro.slice(0, 160)}
+              </p>
+            )}
+            <NovoCentroForm action={criarCentro} />
+          </Cartao>
+        ) : (
+          <div className="flex flex-col items-start justify-between gap-3 rounded-3xl border border-dashed border-[var(--border)] bg-white/60 px-5 py-4 sm:flex-row sm:items-center">
+            <p className="text-[.88rem] text-[var(--text-secondary)]">
+              Falta um lote, talhão ou estrutura? Cadastre um centro de custo novo.
             </p>
-          )}
-          <NovoCentroForm action={criarCentro} />
-        </Cartao>
+            <Link href={`${sp.mes ? `?mes=${encodeURIComponent(sp.mes)}&novo=1` : "?novo=1"}#novo`} className={btnPrimario}>
+              Novo centro
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );
