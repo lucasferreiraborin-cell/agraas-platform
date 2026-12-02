@@ -126,6 +126,33 @@ type Alert = {
   href: string;
 };
 
+// ─── Mercado (top animais) só do cliente ──────────────────────────────────────
+
+/**
+ * Top 6 por score entre os animais DO CLIENTE (a view agraas_market_animals não
+ * tem client_id). Em blocos de 200 ids para não estourar a URL da API em
+ * clientes grandes; animal sem score fica de fora.
+ */
+async function carregarMercadoDoCliente(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  animalIds: string[],
+): Promise<MarketRow[]> {
+  const linhas: MarketRow[] = [];
+  for (let i = 0; i < animalIds.length; i += 200) {
+    const { data } = await supabase
+      .from("agraas_market_animals")
+      .select("*")
+      .in("animal_id", animalIds.slice(i, i + 200))
+      .not("total_score", "is", null)
+      .order("total_score", { ascending: false })
+      .limit(6);
+    linhas.push(...(((data ?? []) as unknown) as MarketRow[]));
+  }
+  return linhas
+    .sort((a, b) => Number((b as { total_score?: number | null }).total_score ?? 0) - Number((a as { total_score?: number | null }).total_score ?? 0))
+    .slice(0, 6);
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function PainelPage() {
@@ -222,12 +249,10 @@ export default async function PainelPage() {
       .select("id, name, city, state, lat, lng")
       .eq("client_id", clientId),
 
-    // Market view — sem client_id direto; filtrado indiretamente pelo passportCache
-    supabaseServer
-      .from("agraas_market_animals")
-      .select("*")
-      .order("total_score", { ascending: false })
-      .limit(6),
+    // Market view — sem client_id: filtrada pelos animais do cliente logo abaixo
+    // (carregarMercadoDoCliente). Sem filtro, a conta admin via o topo de TODOS os
+    // clientes — e animal sem score (NULL) vinha primeiro no ORDER BY DESC.
+    Promise.resolve({ data: null as MarketRow[] | null }),
 
     supabaseServer
       .from("events")
@@ -311,7 +336,11 @@ export default async function PainelPage() {
   const passports = ((passportsData as PassportCacheRow[] | null) ?? []).filter(
     (p) => activeAnimalIds.has(p.animal_id),
   );
-  const marketRows = (marketData as MarketRow[] | null) ?? [];
+  void marketData;
+  const marketRows = await carregarMercadoDoCliente(
+    supabaseServer,
+    ((animalsData ?? []) as { id: string }[]).map((a) => a.id),
+  );
   const recentEvents = (eventsData as EventRow[] | null) ?? [];
   const properties = (propertiesData as PropertyRow[] | null) ?? [];
   const weighings = (weighingsData as WeighingRow[] | null) ?? [];
