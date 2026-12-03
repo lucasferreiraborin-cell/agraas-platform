@@ -24,7 +24,10 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
 const cspHeader = [
   "default-src 'self'",
   // Scripts: self + Sentry CDN. 'unsafe-inline' required by Next.js — see note above.
-  "script-src 'self' 'unsafe-inline' https://browser.sentry-cdn.com",
+  // 'unsafe-eval' SÓ em `next dev`: o webpack do modo dev avalia código com eval; sem
+  // isto nenhum JS roda localmente (animações, formulários) e nada visual pode ser
+  // testado antes do deploy (achado 03/12/2026). Produção não muda.
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://browser.sentry-cdn.com`,
   // Styles: self + inline (Next.js injects critical CSS)
   "style-src 'self' 'unsafe-inline'",
   // Images: self + data URIs + Supabase storage + Leaflet/OpenStreetMap + Carto tiles + Unsplash (fotos LP/sobre)
