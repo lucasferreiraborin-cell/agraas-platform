@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "Agraas — O agro do Brasil, auditável em tempo real";
+export const alt = "Agraas Gestão — a fazenda organizada, da nota fiscal ao resultado";
 
 export default function OpengraphImage() {
   return new ImageResponse(
@@ -87,7 +87,7 @@ export default function OpengraphImage() {
                 marginTop: 4,
               }}
             >
-              Gestão rural e rastreio
+              Gestão rural
             </span>
           </div>
         </div>
@@ -111,7 +111,7 @@ export default function OpengraphImage() {
               marginBottom: 20,
             }}
           >
-            Agraas Gestão · Agraas Rastreio
+            Agraas Gestão
           </span>
           <span
             style={{
@@ -134,7 +134,7 @@ export default function OpengraphImage() {
               fontStyle: "italic",
             }}
           >
-            e o rastreio do rebanho.
+            da nota ao resultado.
           </span>
         </div>
 
@@ -149,8 +149,8 @@ export default function OpengraphImage() {
           }}
         >
           {[
-            { v: "Gestão", l: "nota, estoque, diesel e contas" },
-            { v: "Rastreio", l: "passaporte de cada animal" },
+            { v: "Notas e estoque", l: "a nota vira lançamento" },
+            { v: "Diesel e contas", l: "custo por máquina e por atividade" },
           ].map((k) => (
             <div key={k.l} style={{ display: "flex", flexDirection: "column" }}>
               <span

@@ -6,18 +6,24 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 import PublicShell from "@/app/components/ui/PublicShell";
 import FAQSection from "@/app/components/landing/FAQSection";
 import {
-  DESCRICAO_EMPRESA, EMPRESA, FAQ_GERAL, GESTAO, RASTREIO, faqJsonLd,
+  ATIVIDADES_ATENDIDAS, DESCRICAO_EMPRESA, EMPRESA, FAQ_GERAL, GESTAO, RASTREIO, RASTREIO_PUBLICO, faqJsonLd,
 } from "@/lib/site/conteudo";
+import { FOTOS } from "@/lib/site/fotos";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/app/components/ui/Motion";
 import { MapPin, ArrowRight } from "lucide-react";
 
 // 03/12/2026: página inicial refeita na ordem Gestão (foco) → como começa →
-// Rastreio (ato 2) → marketplace (secundário) → perguntas → chamada final.
+// marketplace (secundário) → perguntas → chamada final. O Rastreio sai da página
+// enquanto RASTREIO_PUBLICO estiver desligado (decisão do mesmo dia).
 // Só entra o que o produto faz hoje, lido de lib/site/conteudo.ts. Saíram: números de
 // mercado sem fonte, a seção "janela regulatória", o caso da fazenda piloto e as
 // promessas de RFID, app de campo e DRE automático.
 export const metadata: Metadata = {
-  title: { absolute: "Agraas — gestão da fazenda e rastreio do rebanho, na mesma conta" },
+  title: {
+    absolute: RASTREIO_PUBLICO
+      ? "Agraas — gestão da fazenda e rastreio do rebanho, na mesma conta"
+      : "Agraas — a fazenda organizada, da nota fiscal ao resultado",
+  },
   description: DESCRICAO_EMPRESA,
   alternates: { canonical: "/" },
 };
@@ -49,9 +55,15 @@ const fmt = (v: number) =>
     maximumFractionDigits: 0,
   });
 
+// Fotos (03/12/2026): curadoria em lib/site/fotos.ts — Brasil, escala de produção,
+// sem marca aparente. Antes: um PNG de 2,6 MB do gado com brinco e uma colheitadeira
+// em baixa resolução.
 const IMG = {
-  hero: "/images/lp/rebanho-nelore.png",
-  lavoura: "/images/lp/Maquina-agricola-colheita.jpg",
+  hero: FOTOS.colheitaAerea,
+  gestao: FOTOS.pulverizadores,
+  pecuaria: FOTOS.neloreEmPasto,
+  agricultura: FOTOS.sojaMadura,
+  final: FOTOS.fazendaEntardecer,
 };
 
 export const revalidate = 300;
@@ -68,6 +80,7 @@ async function fetchLandingData() {
   return { mkItems: (listings ?? []) as ListingRow[] };
 }
 
+const ENTRAR = RASTREIO_PUBLICO ? "/entrar" : GESTAO.entrar;
 const FOCO_BRANCO = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 const FOCO_VERDE = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
 
@@ -88,10 +101,10 @@ export default async function LandingPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQ_GERAL)) }}
       />
 
-      {/* ═══ [1] HERO — Gestão + Rastreio ════════════════════════════════════ */}
+      {/* ═══ [1] HERO ════════════════════════════════════ */}
       <section className="relative isolate overflow-hidden">
         <Image
-          src={IMG.hero}
+          src={IMG.hero.src}
           alt=""
           fill
           priority
@@ -107,26 +120,31 @@ export default async function LandingPage() {
           className="absolute inset-0 -z-10 hidden sm:block"
           style={{
             background:
-              "linear-gradient(100deg, rgba(15,53,23,.92) 0%, rgba(15,53,23,.82) 50%, rgba(15,53,23,.5) 100%)",
+              // 03/12: lado direito mais claro — a foto aparece onde não há texto.
+              "linear-gradient(100deg, rgba(15,53,23,.9) 0%, rgba(15,53,23,.74) 45%, rgba(15,53,23,.32) 100%)",
           }}
         />
 
         <div className="relative mx-auto max-w-[1100px] px-6 pt-20 pb-24 lg:px-10 lg:pt-28 lg:pb-32">
           <FadeIn>
             <p className="text-[.75rem] font-semibold uppercase tracking-[.22em] text-white/80">
-              {GESTAO.nome} · {RASTREIO.nome}
+              {RASTREIO_PUBLICO ? `${GESTAO.nome} · ${RASTREIO.nome}` : GESTAO.nome}
             </p>
           </FadeIn>
 
           <FadeIn delay={0.1}>
             <h1 className="mt-6 max-w-[860px] text-[clamp(2.2rem,5.8vw,4.6rem)] font-medium leading-[1.02] tracking-[-.035em] text-white [text-wrap:balance]">
-              A gestão da fazenda e o rastreio do rebanho — numa conta só.
+              {RASTREIO_PUBLICO
+                ? "A gestão da fazenda e o rastreio do rebanho — numa conta só."
+                : "A fazenda organizada, da nota fiscal ao resultado de cada atividade"}
             </h1>
           </FadeIn>
 
           <FadeIn delay={0.25}>
             <p className="mt-7 max-w-[620px] text-[1.125rem] leading-[1.7] text-white">
-              Nota fiscal, estoque, diesel, contas e resultado por atividade no {GESTAO.nome}; o passaporte de cada animal no {RASTREIO.nome}. Para pecuária e agricultura.
+              {RASTREIO_PUBLICO
+                ? `Nota fiscal, estoque, diesel, contas e resultado por atividade no ${GESTAO.nome}; o passaporte de cada animal no ${RASTREIO.nome}. Para pecuária e agricultura.`
+                : "Notas, estoque, diesel por máquina e contas num só lugar, para pecuária e agricultura. Quem lança registra; quem decide enxerga o custo e a margem de cada parte da fazenda."}
             </p>
           </FadeIn>
 
@@ -140,18 +158,20 @@ export default async function LandingPage() {
                 <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
-                href={RASTREIO.caminho}
+                href={RASTREIO_PUBLICO ? RASTREIO.caminho : ENTRAR}
                 className={`inline-flex items-center justify-center rounded-xl border-2 border-white px-7 py-[12px] text-[.9375rem] font-semibold text-white transition-colors hover:bg-white/10 ${FOCO_BRANCO}`}
               >
-                Conhecer o {RASTREIO.nome}
+                {RASTREIO_PUBLICO ? `Conhecer o ${RASTREIO.nome}` : "Entrar"}
               </Link>
             </div>
-            <p className="mt-6 text-[.875rem] text-white/80">
-              Já tem conta?{" "}
-              <Link href="/entrar" className={`font-semibold text-white underline underline-offset-4 ${FOCO_BRANCO}`}>
-                Entrar
-              </Link>
-            </p>
+            {RASTREIO_PUBLICO && (
+              <p className="mt-6 text-[.875rem] text-white/80">
+                Já tem conta?{" "}
+                <Link href="/entrar" className={`font-semibold text-white underline underline-offset-4 ${FOCO_BRANCO}`}>
+                  Entrar
+                </Link>
+              </p>
+            )}
           </FadeIn>
         </div>
       </section>
@@ -172,8 +192,8 @@ export default async function LandingPage() {
             <FadeIn delay={0.1}>
               <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[var(--surface-soft)]">
                 <Image
-                  src={IMG.lavoura}
-                  alt="Colheitadeira trabalhando na lavoura"
+                  src={IMG.gestao.src}
+                  alt={IMG.gestao.alt}
                   fill
                   sizes="(min-width: 1024px) 480px, 100vw"
                   className="object-cover"
@@ -231,7 +251,45 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ═══ [4] RASTREIO — ATO 2 ════════════════════════════════════════════ */}
+      {/* ═══ [3b] PECUÁRIA E AGRICULTURA — fotos lado a lado ═══════════════════ */}
+      <section className="bg-white" aria-labelledby="atividades">
+        <div className="mx-auto max-w-[1200px] px-6 py-20 lg:px-10 lg:py-24">
+          <FadeIn>
+            <h2 id="atividades" className="max-w-[720px] text-[clamp(1.7rem,3.2vw,2.4rem)] font-medium leading-[1.12] tracking-[-.02em] text-[var(--text-primary)] [text-wrap:balance]">
+              Pecuária e agricultura na mesma conta.
+            </h2>
+            <p className="mt-4 max-w-[680px] text-[1rem] leading-[1.75] text-[var(--text-secondary)]">
+              Cada parte da fazenda vira um centro de custo com a sua atividade: {ATIVIDADES_ATENDIDAS}.
+            </p>
+          </FadeIn>
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
+            {[
+              { titulo: "Pecuária", texto: "Custo por cabeça, lote a lote.", foto: IMG.pecuaria },
+              { titulo: "Agricultura", texto: "Custo por hectare, talhão a talhão.", foto: IMG.agricultura },
+            ].map((c) => (
+              <FadeIn key={c.titulo}>
+                <figure className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-[var(--surface-soft)]">
+                  <Image
+                    src={c.foto.src}
+                    alt={c.foto.alt}
+                    fill
+                    sizes="(min-width: 768px) 580px, 100vw"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                  <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(15,53,23,0)_45%,rgba(15,53,23,.85)_100%)]" />
+                  <figcaption className="absolute inset-x-0 bottom-0 p-6 text-white">
+                    <p className="text-[1.25rem] font-semibold tracking-[-.01em]">{c.titulo}</p>
+                    <p className="mt-1 text-[.9375rem] text-white/85">{c.texto}</p>
+                  </figcaption>
+                </figure>
+              </FadeIn>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ [4] RASTREIO — só com RASTREIO_PUBLICO ═══ */}
+      {RASTREIO_PUBLICO && (
       <section style={{ backgroundColor: "var(--sidebar-2)" }} aria-labelledby="rastreio">
         <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-12 px-6 py-20 lg:grid-cols-[1fr_1.2fr] lg:px-10 lg:py-24">
           <FadeIn>
@@ -258,6 +316,7 @@ export default async function LandingPage() {
           </ul>
         </div>
       </section>
+      )}
 
       {/* ═══ [5] MARKETPLACE — SECUNDÁRIO ════════════════════════════════════ */}
       <section className="bg-[var(--bg)]" aria-labelledby="marketplace">
@@ -285,7 +344,7 @@ export default async function LandingPage() {
                       <span className="rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1 text-[.6875rem] font-semibold uppercase tracking-[.06em] text-[var(--text-secondary)]">
                         {TYPE_LABEL[l.listing_type] ?? l.listing_type}
                       </span>
-                      {l.score_agraas != null && (
+                      {RASTREIO_PUBLICO && l.score_agraas != null && (
                         <span className="rounded-md bg-[var(--primary-soft)] px-2 py-0.5 text-[.6875rem] font-bold text-[var(--primary-hover)]">
                           Score {l.score_agraas}
                         </span>
@@ -327,13 +386,21 @@ export default async function LandingPage() {
 
       {/* ═══ [7] CHAMADA FINAL ═══════════════════════════════════════════════ */}
       <section className="relative isolate overflow-hidden" style={{ backgroundColor: "var(--sidebar-2)" }}>
+        <Image src={IMG.final.src} alt="" fill sizes="100vw" className="absolute inset-0 -z-10 object-cover" />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10"
+          style={{ background: "linear-gradient(180deg, rgba(15,53,23,.88) 0%, rgba(15,53,23,.78) 55%, rgba(15,53,23,.92) 100%)" }}
+        />
         <div className="mx-auto max-w-[960px] px-6 py-24 lg:py-32">
           <FadeIn>
             <h2 className="max-w-[760px] text-[clamp(2rem,4.6vw,3.4rem)] font-medium leading-[1.05] tracking-[-.03em] text-white [text-wrap:balance]">
               Comece pela nota fiscal. O resto da fazenda se organiza.
             </h2>
             <p className="mt-6 max-w-[540px] text-[1.0625rem] leading-[1.75] text-white/80">
-              Uma conta serve para o {GESTAO.nome} e para o {RASTREIO.nome}.
+              {RASTREIO_PUBLICO
+                ? `Uma conta serve para o ${GESTAO.nome} e para o ${RASTREIO.nome}.`
+                : "Monte a fazenda com as suas notas e as suas atividades. A configuração é guiada e o fechamento do mês sai organizado para o contador."}
             </p>
           </FadeIn>
 
@@ -343,7 +410,7 @@ export default async function LandingPage() {
                 <p className="text-[.8125rem] font-semibold text-white/65">Produtor rural</p>
                 <h3 className="mt-3 text-[1.25rem] font-semibold leading-[1.3] text-white">Monte a sua fazenda.</h3>
                 <p className="mt-3 text-[.9375rem] leading-[1.7] text-white/75">
-                  Crie a conta e entre no produto que você precisa agora.
+                  {RASTREIO_PUBLICO ? "Crie a conta e entre no produto que você precisa agora." : "Crie a conta e comece pela primeira nota fiscal."}
                 </p>
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                   <Link
@@ -353,7 +420,7 @@ export default async function LandingPage() {
                     Criar conta
                     <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
                   </Link>
-                  <Link href="/entrar" className={`text-[.9375rem] font-semibold text-white underline underline-offset-4 ${FOCO_BRANCO}`}>
+                  <Link href={ENTRAR} className={`text-[.9375rem] font-semibold text-white underline underline-offset-4 ${FOCO_BRANCO}`}>
                     Já tenho conta
                   </Link>
                 </div>

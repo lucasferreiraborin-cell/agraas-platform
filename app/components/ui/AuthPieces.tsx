@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { RASTREIO_PUBLICO } from "@/lib/site/conteudo";
 
 // Peças comuns dos dois logins (Agraas Gestão em /gestao/entrar e Agraas Rastreio
 // em /login), 03/12/2026: mesma estrutura visual, mesmos campos, mesmo rodapé e o
@@ -59,11 +60,23 @@ export function AuthRodape({
         Não tem conta?{" "}
         <Link href="/cadastro" className={authLink}>Criar conta</Link>
       </p>
-      <p className="border-t border-[var(--border)] pt-4">
-        Procurando o {outro.nome}?{" "}
-        {/* <a>: Gestão e Rastreio têm layout raiz diferente. */}
-        <a href={outro.entrar} className={authLink}>Entrar no {outro.nome}</a>
-      </p>
+      {produto === "gestao" && !RASTREIO_PUBLICO ? (
+        // 03/12/2026: Rastreio oculto. Só uma linha discreta para quem já é cliente,
+        // sem cara de oferta de produto.
+        <p className="border-t border-[var(--border)] pt-4 text-[.75rem]">
+          Já usa o rastreio de animais?{" "}
+          {/* <a>: Gestão e Rastreio têm layout raiz diferente. */}
+          <a href={outro.entrar} className="underline underline-offset-2 hover:text-[var(--text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
+            Entre por aqui
+          </a>
+        </p>
+      ) : (
+        <p className="border-t border-[var(--border)] pt-4">
+          Procurando o {outro.nome}?{" "}
+          {/* <a>: Gestão e Rastreio têm layout raiz diferente. */}
+          <a href={outro.entrar} className={authLink}>Entrar no {outro.nome}</a>
+        </p>
+      )}
     </div>
   );
 }

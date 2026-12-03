@@ -236,7 +236,7 @@ export default function MarketplacePublicView({ listings }: { listings: Listing[
             </FadeIn>
             <FadeIn delay={0.12}>
               <p className="mt-6 max-w-[640px] text-[1.0625rem] leading-[1.75] text-white/65">
-                Animais, safras, insumos e máquinas — com score verificado, vendedor rastreado e nota conciliada no fechamento.
+                Animais, safras, insumos e máquinas do agro. A consulta aos anúncios é aberta e a negociação acontece entre comprador e vendedor.
               </p>
             </FadeIn>
             <FadeIn delay={0.3}>
@@ -308,7 +308,7 @@ export default function MarketplacePublicView({ listings }: { listings: Listing[
                   Destaques da semana
                 </h2>
                 <p className="mt-2 text-[.875rem] text-[var(--text-muted)]">
-                  Anúncios com maior Score Agraas e certificações ativas.
+                  Anúncios publicados mais recentemente.
                 </p>
               </div>
               <Link
@@ -335,13 +335,13 @@ export default function MarketplacePublicView({ listings }: { listings: Listing[
           {[
             {
               Icon: HalalShield,
-              title: "Rastreio verificável",
-              text: "Cada anúncio linka ao passaporte digital — histórico completo antes de fechar.",
+              title: "Consulta aberta",
+              text: "Os anúncios podem ser vistos sem cadastro, com preço, quantidade e localização.",
             },
             {
               Icon: TrendingUp,
-              title: "Score Agraas integrado",
-              text: "Animais, talhões e lotes trazem Score próprio. Transparência quantitativa por oferta.",
+              title: "Negociação direta",
+              text: "Comprador e vendedor combinam as condições entre si, sem intermediário.",
             },
             {
               Icon: MapPin,
@@ -673,13 +673,13 @@ export default function MarketplacePublicView({ listings }: { listings: Listing[
             {[
               {
                 n: "01",
-                title: "Publique com rastreio",
-                text: "O vendedor cria o anúncio em 2 minutos. Score Agraas, certificações e dados do vendedor aparecem automaticamente.",
+                title: "Publique o anúncio",
+                text: "O vendedor cria o anúncio com preço, quantidade e localização.",
               },
               {
                 n: "02",
                 title: "Negocie com dados, não sorte",
-                text: "Comprador acessa histórico, score e certificações antes de abrir a conversa. Oferta direta pelo marketplace, sem intermediário.",
+                text: "O comprador consulta os detalhes do anúncio antes de abrir a conversa. Oferta direta pelo marketplace, sem intermediário.",
               },
               {
                 n: "03",
@@ -726,8 +726,8 @@ export default function MarketplacePublicView({ listings }: { listings: Listing[
             <StaggerContainer className="grid gap-4 sm:grid-cols-2" staggerChildren={0.08}>
               {[
                 {
-                  title: "Score Agraas nativo",
-                  text: "Cada animal ou talhão traz Score do algoritmo Agraas — 5 dimensões, cálculo em tempo real.",
+                  title: "Filtros por categoria e estado",
+                  text: "Encontre o que procura por tipo de anúncio, localização e faixa de preço.",
                 },
                 {
                   title: "Origem certificada",
@@ -784,7 +784,7 @@ export default function MarketplacePublicView({ listings }: { listings: Listing[
           </FadeIn>
           <FadeIn delay={0.3}>
             <p className="mx-auto mt-5 max-w-[560px] text-[1rem] leading-[1.75] text-white/70">
-              Publicar um anúncio leva 2 minutos. Score Agraas, certificações e sua reputação aparecem automaticamente — o comprador encontra você por qualidade, não por sorte.
+              Publicar um anúncio leva poucos minutos. Crie a conta e anuncie o que a sua fazenda tem a oferecer.
             </p>
           </FadeIn>
           <FadeIn delay={0.45}>

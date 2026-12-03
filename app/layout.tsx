@@ -27,11 +27,11 @@ export const metadata: Metadata = {
     canonical: SITE_URL,
   },
   title: {
-    default: "Agraas — gestão da fazenda e rastreio do rebanho",
+    default: "Agraas — gestão da fazenda para pecuária e agricultura",
     template: "%s · Agraas",
   },
   // 03/12/2026: posicionamento de hoje (D-13, 23/11) — gestão da fazenda para
-  // pecuária e agricultura (Agraas Gestão) + rastreio individual (Agraas Rastreio).
+  // pecuária e agricultura (Agraas Gestão). Rastreio oculto no site público (03/12).
   description: DESCRICAO_EMPRESA,
   applicationName: "Agraas",
   authors: [{ name: "Agraas Tecnologia" }],
@@ -43,20 +43,18 @@ export const metadata: Metadata = {
     "custo por hectare",
     "custo por cabeça",
     "nota fiscal do produtor rural",
-    "rastreabilidade bovina",
-    "passaporte digital do animal",
   ],
   openGraph: {
     type: "website",
     locale: "pt_BR",
     url: SITE_URL,
     siteName: "Agraas",
-    title: "Agraas — gestão da fazenda e rastreio do rebanho, na mesma conta.",
+    title: "Agraas — a fazenda organizada, da nota fiscal ao resultado.",
     description: DESCRICAO_EMPRESA,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Agraas — gestão da fazenda e rastreio do rebanho, na mesma conta.",
+    title: "Agraas — a fazenda organizada, da nota fiscal ao resultado.",
     description: DESCRICAO_EMPRESA,
   },
   robots: {

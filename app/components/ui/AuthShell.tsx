@@ -18,7 +18,7 @@ interface AuthShellProps {
 export default function AuthShell({
   children,
   produto,
-  sidebarSubtitle = "Gestão da fazenda e rastreio do rebanho",
+  sidebarSubtitle = "Gestão da fazenda",
   sidebarMessage,
   sidebarBadges,
   sidebarFooter,

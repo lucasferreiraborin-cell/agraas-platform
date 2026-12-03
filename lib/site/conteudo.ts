@@ -9,6 +9,16 @@
 // número sem fonte, plano que não está à venda ou integração que não existe.
 // Promessa que o produto não cumpre vira citação errada nas IAs.
 
+/**
+ * Decisão do Lucas, 03/12/2026: a parte de Rastreio fica OCULTA no site público e a
+ * ênfase vai toda para o Agraas Gestão. Com `false`: sem Rastreio no menu, no rodapé,
+ * na página inicial, no sitemap, em /llms.txt e nos dados estruturados; /rastreio
+ * redireciona para /gestao-rural e /entrar para /gestao/entrar. O login (/login), o
+ * painel e o passaporte público seguem funcionando para quem já é cliente.
+ * Para voltar a divulgar o Rastreio, troque para `true`.
+ */
+export const RASTREIO_PUBLICO = false;
+
 export const SITE_URL = "https://www.agraas.com.br";
 
 export const EMPRESA = {
@@ -22,8 +32,9 @@ export const EMPRESA = {
 } as const;
 
 /** Uma frase: o que a Agraas é. Vai para meta description, schema.org e llms.txt. */
-export const DESCRICAO_EMPRESA =
-  "A Agraas é a plataforma de gestão do produtor rural brasileiro: o Agraas Gestão organiza nota fiscal, estoque, diesel, contas e resultado por atividade, e o Agraas Rastreio acompanha cada animal com passaporte digital — tudo na mesma conta.";
+export const DESCRICAO_EMPRESA = RASTREIO_PUBLICO
+  ? "A Agraas é a plataforma de gestão do produtor rural brasileiro: o Agraas Gestão organiza nota fiscal, estoque, diesel, contas e resultado por atividade, e o Agraas Rastreio acompanha cada animal com passaporte digital — tudo na mesma conta."
+  : "A Agraas é a plataforma de gestão do produtor rural brasileiro. O Agraas Gestão organiza nota fiscal, estoque, diesel por máquina, contas a pagar e a receber e resultado por atividade, para pecuária e agricultura.";
 
 export const ATIVIDADES_ATENDIDAS =
   "bovinos de corte e de leite, ovinos, caprinos, suínos, aves, grãos, café, cana-de-açúcar, hortifrúti, frutas e florestal";
@@ -99,7 +110,7 @@ export const RASTREIO = {
 export type Pergunta = { q: string; a: string };
 
 /** Perguntas da página do Agraas Gestão. Também viram FAQPage em schema.org. */
-export const FAQ_GESTAO: Pergunta[] = [
+const FAQ_GESTAO_BASE: Pergunta[] = [
   {
     q: "O que é o Agraas Gestão?",
     a: "Um mini ERP para fazenda: nota fiscal, estoque, diesel, contas a pagar e a receber e resultado por atividade num lugar só, pensado para ser operado por duas pessoas — quem lança e quem decide. Roda no navegador, no computador e no celular.",
@@ -132,14 +143,22 @@ export const FAQ_GESTAO: Pergunta[] = [
     q: "Quem vê os meus dados?",
     a: "Só a sua conta. Cada cliente enxerga apenas os próprios dados, com isolamento feito no banco de dados, e pagamentos e estornos ficam registrados com usuário e motivo.",
   },
+];
+
+/** Pergunta extra, só quando o Rastreio está público. */
+const FAQ_GESTAO_RASTREIO: Pergunta[] = [
   {
     q: "E o rastreio dos animais?",
     a: "Está na mesma conta. O Agraas Rastreio guarda o passaporte de cada animal — identidade, pesagens, vacinas e histórico — e o Score Agraas é recalculado a cada evento.",
   },
 ];
 
-/** Perguntas da página inicial. */
-export const FAQ_GERAL: Pergunta[] = [
+export const FAQ_GESTAO: Pergunta[] = RASTREIO_PUBLICO
+  ? [...FAQ_GESTAO_BASE, ...FAQ_GESTAO_RASTREIO]
+  : FAQ_GESTAO_BASE;
+
+/** Perguntas da página inicial: versão só Gestão (padrão) e versão com Rastreio. */
+const FAQ_GERAL_COM_RASTREIO: Pergunta[] = [
   {
     q: "O que a Agraas faz?",
     a: "Dois produtos na mesma conta: o Agraas Gestão, mini ERP da fazenda (nota fiscal, estoque, diesel, contas e resultado por atividade), e o Agraas Rastreio, o passaporte digital de cada animal.",
@@ -181,6 +200,48 @@ export const FAQ_GERAL: Pergunta[] = [
     a: "Um espaço para anunciar e encontrar animais, safras, insumos, máquinas e equipamentos do agro. A consulta aos anúncios é aberta e a negociação acontece entre comprador e vendedor. Para condições de uso, fale com contato@agraas.com.br.",
   },
 ];
+
+const FAQ_GERAL_GESTAO: Pergunta[] = [
+  {
+    q: "O que a Agraas faz?",
+    a: "A Agraas é um mini ERP da fazenda, o Agraas Gestão: nota fiscal, estoque, diesel por máquina, contas a pagar e a receber e resultado por atividade, para pecuária e agricultura, pensado para ser operado por duas pessoas.",
+  },
+  {
+    q: "A Agraas substitui o sistema que eu uso hoje?",
+    a: "Para a gestão do dia a dia da fazenda, sim: nota, estoque, combustível, contas e resultado por atividade ficam num lugar só. A emissão de notas e a escrituração contábil continuam onde estão — a Agraas lê o XML autorizado e entrega o fechamento organizado para o contador.",
+  },
+  {
+    q: "A Agraas atende além da pecuária bovina?",
+    a: `Sim. O Agraas Gestão atende pecuária e agricultura: ${ATIVIDADES_ATENDIDAS}.`,
+  },
+  {
+    q: "Quanto tempo leva para começar?",
+    a: "A configuração guiada tem quatro passos: o que a fazenda produz, as máquinas, as notas e pronto. O rebanho pode vir de planilha, com prévia e conferência antes de gravar.",
+  },
+  {
+    q: "E a parte fiscal?",
+    a: "A Agraas lê a NF-e autorizada de compra e de venda e organiza o lançamento e o fechamento do mês. A conferência fiscal final é do contador — a Agraas não presta consultoria tributária nem promete recuperação de tributos.",
+  },
+  {
+    q: "Meus dados ficam seguros e são meus?",
+    a: "Sim. Cada cliente só enxerga os próprios dados, com isolamento feito no banco de dados, e é possível baixar tudo a qualquer momento: um arquivo .zip com uma planilha CSV por assunto, o XML de cada nota e um LEIAME explicando as colunas.",
+  },
+  {
+    q: "Funciona sem internet no campo?",
+    a: "Ainda não. A Agraas roda no navegador do celular e do computador e precisa de conexão no momento do lançamento.",
+  },
+  {
+    q: "Posso trazer dados de outros sistemas?",
+    a: "Sim, por planilha (com modelo pronto) e pelo XML das notas fiscais. Integrações diretas com outros sistemas são avaliadas caso a caso.",
+  },
+  {
+    q: "O que é o marketplace da Agraas?",
+    a: "Um espaço para anunciar e encontrar animais, safras, insumos, máquinas e equipamentos do agro. A consulta aos anúncios é aberta e a negociação acontece entre comprador e vendedor. Para condições de uso, fale com contato@agraas.com.br.",
+  },
+];
+
+/** Perguntas da página inicial. */
+export const FAQ_GERAL: Pergunta[] = RASTREIO_PUBLICO ? FAQ_GERAL_COM_RASTREIO : FAQ_GERAL_GESTAO;
 
 /** Perguntas da página do Agraas Rastreio. Só o que o produto faz hoje. */
 export const FAQ_RASTREIO: Pergunta[] = [
@@ -260,7 +321,7 @@ export function organizacaoJsonLd() {
         "custo por hectare",
         "custo por cabeça",
         "nota fiscal do produtor rural",
-        "rastreabilidade bovina",
+        ...(RASTREIO_PUBLICO ? ["rastreabilidade bovina"] : []),
       ],
     },
     {

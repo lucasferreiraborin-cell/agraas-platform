@@ -1,4 +1,5 @@
 import { EMPRESA, SITE_URL } from "./conteudo";
+import { FOTOS, type Foto } from "./fotos";
 
 // Guias práticos (03/12/2026). Cada guia abre com a resposta e segue com o passo a
 // passo operacional. Regras: sem estatística sem fonte, sem afirmação de lei sem a
@@ -16,6 +17,8 @@ export type Guia = {
   erros: string[];
   noAgraas: string;
   publicado: string; // AAAA-MM-DD
+  /** Foto do cartão na lista, do topo do guia e do schema Article (03/12/2026). */
+  foto: Foto;
 };
 
 export const GUIAS: Guia[] = [
@@ -65,6 +68,7 @@ export const GUIAS: Guia[] = [
       "Deixar o abastecimento sem centro de custo, de modo que o diesel não chega ao resultado de nenhuma atividade.",
       "Misturar no mesmo tanque o diesel de veículos particulares sem separar o lançamento.",
     ],
+    foto: FOTOS.tratorAnoitecer,
     noAgraas:
       "No Agraas Gestão, a nota de compra do diesel entra no estoque do tanque. Em Máquinas e diesel, cada abastecimento é registrado com máquina, litros e responsável, sai do estoque e vira custo do centro de custo em que a máquina trabalhou. A tela de cada máquina mostra o consumo ao longo do tempo e o diesel dividido por centro de custo, e o fechamento do mês avisa quando há abastecimento sem centro de custo.",
     publicado: "2026-12-03",
@@ -115,6 +119,7 @@ export const GUIAS: Guia[] = [
       "Comparar safras ou lotes com cortes de data ou critérios de classificação diferentes.",
       "Olhar só o custo e esquecer a receita: o custo unitário baixo não garante margem.",
     ],
+    foto: FOTOS.pivoTalhoes,
     noAgraas:
       "No Agraas Gestão, cada lavoura, lote ou galpão é um centro de custo com a sua atividade, safra, área em hectares ou número de cabeças. As contas e o diesel de cada parte da fazenda se acumulam no centro, e a tela Atividades mostra custo, receita e margem, com custo por hectare na lavoura e por cabeça na criação. O que não tem centro de custo aparece à parte, para ser classificado.",
     publicado: "2026-12-03",
@@ -164,6 +169,7 @@ export const GUIAS: Guia[] = [
       "Corrigir um lançamento depois de entregar o pacote, sem avisar o escritório.",
       "Deixar para fazer tudo no último dia: o ideal é classificar durante o mês e usar o fechamento só para conferir.",
     ],
+    foto: FOTOS.sojaMadura,
     noAgraas:
       "No Agraas Gestão, a tela Fechamento lista as pendências do mês (contas vencidas sem baixa, contas e abastecimentos sem centro de custo e notas a conferir), mostra o total pago, o recebido, o saldo e o diesel, e o resultado por centro de custo. Dali sai a planilha do mês em Excel, com pagamentos e recebimentos pela data da baixa, contas em aberto, notas do mês, diesel por máquina e um resumo com totais em fórmula, além de contas e diesel em CSV. As obrigações e os prazos fiscais de cada produtor são orientados pelo contador, e o Agraas não presta consultoria tributária.",
     publicado: "2026-12-03",
@@ -189,6 +195,7 @@ export function guiaJsonLd(g: Guia) {
     datePublished: g.publicado,
     dateModified: g.publicado,
     mainEntityOfPage: guiaUrl(g),
+    image: `${SITE_URL}${g.foto.src}`,
     author: { "@id": `${SITE_URL}/#organizacao` },
     publisher: { "@id": `${SITE_URL}/#organizacao` },
     about: g.titulo,

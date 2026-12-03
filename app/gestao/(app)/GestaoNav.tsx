@@ -35,7 +35,7 @@ function Lista({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav className="flex flex-col gap-1 px-4 py-5" aria-label="Agraas Gestão">
-      {/* Mesmo atalho, no mesmo lugar, que a barra do Agraas Rastreio. */}
+      {/* Atalho para o Rastreio: oculto enquanto RASTREIO_PUBLICO for false (TrocarProduto). */}
       <TrocarProduto para="rastreio" />
       {GESTAO_ITENS.map((it) => {
         const on = ativo(pathname, it.href);

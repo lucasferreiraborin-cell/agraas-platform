@@ -3,12 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
+import { GESTAO, RASTREIO, RASTREIO_PUBLICO } from "@/lib/site/conteudo";
 
-// 03/12/2026: "Gestão rural" abre a página do produto (antes caía direto no login)
-// e "Entrar" abre a escolha Gestão × Rastreio (antes levava só ao Rastreio).
+// 03/12/2026: Rastreio oculto (RASTREIO_PUBLICO). "Gestão" abre a página do produto
+// e "Entrar" leva direto ao login do Agraas Gestão.
+const ENTRAR = RASTREIO_PUBLICO ? "/entrar" : GESTAO.entrar;
 const LINKS = [
-  { href: "/gestao-rural", label: "Gestão" },
-  { href: "/rastreio", label: "Rastreio" },
+  { href: GESTAO.caminho, label: "Gestão" },
+  ...(RASTREIO_PUBLICO ? [{ href: RASTREIO.caminho, label: "Rastreio" }] : []),
   { href: "/marketplace", label: "Marketplace" },
   { href: "/guias", label: "Guias" },
   { href: "/sobre", label: "Sobre nós" },
@@ -46,7 +48,7 @@ export default function PublicNav() {
 
         <div className="hidden items-center gap-3 md:flex">
           <Link
-            href="/entrar"
+            href={ENTRAR}
             style={{ ...WHITE, border: "1px solid rgba(255,255,255,.4)" }}
             className="rounded-lg px-4 py-2 text-[.8125rem] font-medium transition-all duration-200 hover:opacity-80"
           >
@@ -64,7 +66,7 @@ export default function PublicNav() {
         {/* Celular: "Entrar" sempre à vista, sem precisar abrir o menu. */}
         <div className="flex items-center gap-4 md:hidden">
           <Link
-            href="/entrar"
+            href={ENTRAR}
             style={{ ...WHITE, border: "1px solid rgba(255,255,255,.4)" }}
             className="rounded-lg px-3.5 py-1.5 text-[.8125rem] font-medium"
           >
@@ -101,7 +103,7 @@ export default function PublicNav() {
             ))}
             <div className="mt-2 grid grid-cols-2 gap-3">
               <Link
-                href="/entrar"
+                href={ENTRAR}
                 onClick={() => setOpen(false)}
                 style={{ ...WHITE, border: "1px solid rgba(255,255,255,.4)" }}
                 className="rounded-lg py-2.5 text-center text-[.875rem] font-medium"

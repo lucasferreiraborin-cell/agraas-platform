@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { GESTAO, RASTREIO_PUBLICO } from "@/lib/site/conteudo";
 
 export async function proxy(request: NextRequest) {
   // ── Redirects de roteamento (foco bovinos 17/05) ──────────────────
@@ -23,6 +24,14 @@ export async function proxy(request: NextRequest) {
     if (path === prefix || path.startsWith(prefix + "/")) {
       return NextResponse.redirect(new URL("/em-breve", request.nextUrl));
     }
+  }
+
+  // 1b) Rastreio oculto no site público (decisão de 03/12/2026, RASTREIO_PUBLICO).
+  // Redirecionamento de verdade (307) antes de renderizar: o redirect() dentro da
+  // página virava "meta refresh" de 1 s com status 200 (o layout raiz já faz streaming).
+  if (!RASTREIO_PUBLICO) {
+    if (path === "/rastreio") return NextResponse.redirect(new URL(GESTAO.caminho, request.nextUrl));
+    if (path === "/entrar") return NextResponse.redirect(new URL(GESTAO.entrar, request.nextUrl));
   }
 
   // 2) /dashboard → /painel (redirect permanente 301)

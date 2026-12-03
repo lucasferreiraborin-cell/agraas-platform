@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import PublicShell from "@/app/components/ui/PublicShell";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { GESTAO, RASTREIO } from "@/lib/site/conteudo";
+import { redirect } from "next/navigation";
+import { GESTAO, RASTREIO, RASTREIO_PUBLICO } from "@/lib/site/conteudo";
 
 // Porta única de entrada (03/12/2026). O "Entrar" do site levava só ao Rastreio;
 // o login do Gestão — o produto do momento — ficava escondido atrás de
@@ -31,6 +32,9 @@ const OPCOES = [
 ];
 
 export default async function EntrarPage() {
+  // 03/12/2026: sem Rastreio no site público, não há o que escolher — vai direto ao Gestão.
+  if (!RASTREIO_PUBLICO) redirect(GESTAO.entrar);
+
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
 

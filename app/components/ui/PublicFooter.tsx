@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GESTAO, RASTREIO, RASTREIO_PUBLICO } from "@/lib/site/conteudo";
 
 const FOOTER_STYLE = {
   background: "linear-gradient(180deg, #1E5E26 0%, #0f3517 100%)",
@@ -16,7 +17,9 @@ export default function PublicFooter() {
             Agraas
           </p>
           <p style={WHITE} className="mt-3 text-[.8125rem] leading-[1.75] opacity-80">
-            Gestão da fazenda e rastreio do rebanho, na mesma conta.
+            {RASTREIO_PUBLICO
+              ? "Gestão da fazenda e rastreio do rebanho, na mesma conta."
+              : "Gestão da fazenda, da nota fiscal ao resultado de cada atividade."}
           </p>
         </div>
 
@@ -28,16 +31,18 @@ export default function PublicFooter() {
             <Link href="/gestao-rural" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
               Agraas Gestão
             </Link>
-            <Link href="/rastreio" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
-              Agraas Rastreio
-            </Link>
+            {RASTREIO_PUBLICO && (
+              <Link href={RASTREIO.caminho} style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
+                Agraas Rastreio
+              </Link>
+            )}
             <Link href="/marketplace" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
               Marketplace
             </Link>
             <Link href="/guias" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
               Guias
             </Link>
-            <Link href="/entrar" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
+            <Link href={RASTREIO_PUBLICO ? "/entrar" : GESTAO.entrar} style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
               Entrar
             </Link>
           </div>

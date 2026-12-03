@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import { RASTREIO_PUBLICO } from "@/lib/site/conteudo";
 
 // Assinatura única da marca nas barras laterais (03/12/2026): "Agraas" + nome do
 // produto, mesma escala e mesmas cores nas duas plataformas. Antes cada barra tinha
@@ -41,6 +42,9 @@ const FOCO =
  * diferente, então a navegação precisa ser completa.
  */
 export function TrocarProduto({ para }: { para: keyof typeof PRODUTOS }) {
+  // 03/12/2026: o atalho para o Rastreio some do Gestão enquanto o Rastreio estiver
+  // oculto (RASTREIO_PUBLICO). O atalho do Rastreio para o Gestão fica.
+  if (para === "rastreio" && !RASTREIO_PUBLICO) return null;
   const p = PRODUTOS[para];
   return (
     <a

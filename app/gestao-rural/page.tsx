@@ -6,10 +6,12 @@ import HeroParallaxImage from "@/app/components/ui/HeroParallaxImage";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/app/components/ui/Motion";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import {
-  ATIVIDADES_ATENDIDAS, EMPRESA, FAQ_GESTAO, GESTAO, RASTREIO, SITE_URL,
+  ATIVIDADES_ATENDIDAS, EMPRESA, FAQ_GESTAO, GESTAO, RASTREIO, RASTREIO_PUBLICO, SITE_URL,
   faqJsonLd, gestaoJsonLd,
 } from "@/lib/site/conteudo";
 import { GUIAS } from "@/lib/site/guias";
+import { FOTOS } from "@/lib/site/fotos";
+import Image from "next/image";
 
 // Página pública do Agraas Gestão (03/12/2026). Antes, "Gestão rural" no menu
 // levava direto ao login — quem chegava pelo site não via o que o produto faz.
@@ -32,7 +34,10 @@ export const metadata: Metadata = {
   },
 };
 
-const IMG_HERO = "/images/lp/Maquina-agricola-colheita.jpg";
+// Fotos (03/12/2026): pivô central com talhões na abertura — a imagem do resultado
+// por talhão; Nelore no pasto ao lado de "pecuária e agricultura".
+const IMG_HERO = FOTOS.pivoTalhoes.src;
+const IMG_PECUARIA = FOTOS.neloreEmPasto;
 const CONTATO = `mailto:${EMPRESA.email}?subject=${encodeURIComponent("Quero conhecer o Agraas Gestão")}`;
 
 const btnPrimario =
@@ -124,14 +129,17 @@ export default async function GestaoRuralPage() {
 
       {/* ═══ PECUÁRIA E AGRICULTURA ═════════════════════════════════════════ */}
       <section className="bg-[var(--surface-soft)]" aria-labelledby="atividades">
-        <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-10 px-6 py-20 lg:grid-cols-[1fr_1.1fr] lg:px-10 lg:py-24">
+        <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-6 py-20 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:px-10 lg:py-24">
           <FadeIn>
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white">
+              <Image src={IMG_PECUARIA.src} alt={IMG_PECUARIA.alt} fill sizes="(min-width: 1024px) 540px, 100vw" className="object-cover" />
+            </div>
+          </FadeIn>
+          <FadeIn delay={0.1}>
             <h2 id="atividades" className="text-[clamp(1.6rem,3vw,2.2rem)] font-medium leading-[1.12] tracking-[-.02em] text-[var(--text-primary)]">
               Pecuária e agricultura na mesma conta.
             </h2>
-          </FadeIn>
-          <FadeIn delay={0.1}>
-            <div className="space-y-5 text-[1rem] leading-[1.8] text-[var(--text-secondary)]">
+            <div className="mt-6 space-y-5 text-[1rem] leading-[1.8] text-[var(--text-secondary)]">
               <p>
                 Cada parte da fazenda vira um centro de custo com a sua atividade: {ATIVIDADES_ATENDIDAS}, além das estruturas de apoio da fazenda.
               </p>
@@ -165,7 +173,7 @@ export default async function GestaoRuralPage() {
         </div>
       </section>
 
-      {/* ═══ RASTREIO NA MESMA CONTA ════════════════════════════════════════ */}
+      {RASTREIO_PUBLICO && (
       <section style={{ backgroundColor: "#0f3517" }} aria-labelledby="rastreio">
         <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-12 px-6 py-20 lg:grid-cols-[1fr_1.2fr] lg:px-10 lg:py-24">
           <FadeIn>
@@ -191,6 +199,7 @@ export default async function GestaoRuralPage() {
           </ul>
         </div>
       </section>
+      )}
 
       {/* ═══ GUIAS ══════════════════════════════════════════════════════════ */}
       <section className="bg-[var(--surface-soft)]" aria-labelledby="guias">

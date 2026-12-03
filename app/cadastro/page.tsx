@@ -19,8 +19,8 @@ const PROFILES: {
     key: "fazendeiro",
     Icon: Tractor,
     label: "Sou fazendeiro",
-    hint: "Rebanho, talhões e passaporte digital",
-    sidebar: "Suas notas viram custo por animal e FUNRURAL apurado, com o rebanho rastreado.",
+    hint: "Notas, estoque, diesel e contas da fazenda",
+    sidebar: "Suas notas viram contas a pagar, estoque e custo por atividade, sem digitar de novo.",
   },
   {
     key: "contador",
@@ -33,15 +33,15 @@ const PROFILES: {
     key: "frigorifico",
     Icon: Factory,
     label: "Frigorífico / abate",
-    hint: "Animais com rastreabilidade individual",
-    sidebar: "Receba animais com rastreabilidade individual e origem auditável.",
+    hint: "Compra de animais e lotes",
+    sidebar: "Acompanhe os animais e lotes anunciados por produtores de todo o Brasil.",
   },
   {
     key: "exportador",
     Icon: Globe,
     label: "Exportador / trader",
-    hint: "Lotes e embarques certificados",
-    sidebar: "Lotes e embarques verificados do Brasil para compradores institucionais do mundo.",
+    hint: "Compra de lotes e embarques",
+    sidebar: "Acompanhe lotes e ofertas de produtores brasileiros.",
   },
   {
     key: "fornecedor",
@@ -62,7 +62,7 @@ const PROFILES: {
     Icon: Eye,
     label: "Só quero explorar",
     hint: "Ver a plataforma sem comprometimento",
-    sidebar: "Infraestrutura digital para o agronegócio brasileiro. Veja por dentro.",
+    sidebar: "A gestão da fazenda num só lugar. Veja por dentro.",
   },
 ];
 
@@ -86,7 +86,7 @@ const REBANHO = ["Até 100", "100–500", "500–2.000", "2.000+"];
 const ESPECIES = ["Bovinos"];
 
 const DEFAULT_SIDEBAR =
-  "A infraestrutura do agro brasileiro. Pecuária, grãos e exportação sobre uma única camada.";
+  "A fazenda organizada, da nota fiscal ao resultado de cada atividade. Para pecuária e agricultura.";
 
 function passwordStrength(pw: string): { score: 0 | 1 | 2 | 3; label: string } {
   if (pw.length === 0) return { score: 0, label: "" };
@@ -231,7 +231,8 @@ export default function CadastroPage() {
   return (
     <AuthShell
       sidebarMessage={sidebarMessage}
-      sidebarBadges={["EUDR", "MAPA", "GTA", "LCDPR"]}
+      sidebarSubtitle="Gestão da fazenda"
+      sidebarBadges={["NF-e", "Estoque", "Diesel", "Contas"]}
       step={{ current: step, total: profileType === "visitante" ? 1 : 2 }}
     >
       <form onSubmit={onFormSubmit} noValidate>

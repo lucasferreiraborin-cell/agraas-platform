@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import PublicShell from "@/app/components/ui/PublicShell";
@@ -73,6 +74,10 @@ export default async function GuiaPage({ params }: { params: Promise<{ slug: str
         <p className="mt-3 text-[.8125rem] text-[var(--text-muted)]">
           Por {EMPRESA.nome} · <time dateTime={g.publicado}>{dataPorExtenso(g.publicado)}</time>
         </p>
+
+        <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[var(--surface-soft)]">
+          <Image src={g.foto.src} alt={g.foto.alt} fill priority sizes="(min-width: 800px) 712px, 100vw" className="object-cover" />
+        </div>
 
         {/* A resposta vem primeiro. */}
         <p className="mt-8 rounded-2xl border-l-4 border-[var(--primary)] bg-[var(--surface-soft)] p-6 text-[1.0625rem] leading-[1.75] text-[var(--text-primary)]">

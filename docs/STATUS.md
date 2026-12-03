@@ -59,6 +59,19 @@
   Pendências do Lucas (Q): grátis no cadastro? taxa do marketplace? caso FSJBE volta? números e
   argumento regulatório com fonte? atualizar o guard (ainda diz "100% bovino")?
 - **Dev local:** `next dev` agora roda JS (CSP com eval só em desenvolvimento).
+- **Rastreio oculto no site público (decisão do Lucas, 03/12): foco total no Agraas Gestão.**
+  Interruptor único `RASTREIO_PUBLICO = false` em `lib/site/conteudo.ts`: sai do menu, rodapé,
+  página inicial, `/gestao-rural`, sitemap, `/llms.txt`, dados estruturados e perguntas;
+  `/rastreio` → `/gestao-rural` e `/entrar` → `/gestao/entrar` com 307 no proxy; atalho
+  "Ir para Agraas Rastreio" some do Gestão logado. **`/login`, `/painel` e o passaporte seguem
+  funcionando** para quem já é cliente (linha discreta no login do Gestão). Sobre nós reescrito
+  (gestão da fazenda, sem citar cliente), cadastro e marketplace sem termos de rastreio.
+- **Fotos novas** (curadoria em `lib/site/fotos.ts`, Unsplash License, servidas do próprio
+  site): colheita aérea, pivô com talhões, pulverizadores, colheitadeira, entardecer, trator ao
+  anoitecer, soja madura, Nelore no pasto. Faixa nova "Pecuária e agricultura" com fotos lado a
+  lado; guias com foto (cartão, topo e schema). Saíram o PNG de 2,6 MB e a colheitadeira em
+  baixa resolução. Conferido em build de produção local: 7 páginas × computador e celular, sem
+  rolagem lateral e sem imagem quebrada.
 
 ## 01/12/2026 — ativação em produção
 

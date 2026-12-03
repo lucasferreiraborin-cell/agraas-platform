@@ -5,34 +5,36 @@ import PublicShell from "@/app/components/ui/PublicShell";
 import HeroParallaxImage from "@/app/components/ui/HeroParallaxImage";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/app/components/ui/Motion";
-import { Shield, Zap, Globe, ArrowRight } from "lucide-react";
+import { FileText, Layers, ClipboardCheck, ArrowRight } from "lucide-react";
+import { FOTOS } from "@/lib/site/fotos";
 
 export const metadata: Metadata = {
   title: "Sobre nós",
   description:
-    "Fundada em 2025 em São Paulo. A Agraas é a infraestrutura digital do agronegócio brasileiro — do pasto ao porto, com o primeiro cliente ativo em Jussara, Goiás.",
+    "Fundada em 2025 em São Paulo. A Agraas faz a gestão da fazenda caber em duas pessoas: nota fiscal, estoque, diesel, contas e resultado por atividade num só lugar.",
 };
 
+// Fotos (03/12/2026): curadoria em lib/site/fotos.ts, servidas do próprio site.
 const IMG = {
-  hero:     "https://images.unsplash.com/photo-1500595046743-cd271d694d30?w=1920&q=85&auto=format",
-  manifest: "/images/lp/Maquina-agricola-colheita.jpg",
+  hero:     FOTOS.colheitadeiraPoeira.src,
+  manifest: FOTOS.fazendaEntardecer.src,
 };
 
 const BELIEFS = [
   {
-    Icon: Shield,
-    title: "Transparência é vantagem competitiva",
-    text: "O fazendeiro que documenta sua operação acessa mercados melhores, negocia preços maiores e obtém crédito rural com menos burocracia. Dados não são custo — são ativo.",
+    Icon: FileText,
+    title: "A informação entra uma vez",
+    text: "Uma nota fiscal já traz fornecedor, itens e valores. Digitar de novo é retrabalho e fonte de erro; o que a nota diz deve virar conta, estoque e custo sem outra digitação.",
   },
   {
-    Icon: Zap,
-    title: "O campo merece tecnologia de primeiro nível",
-    text: "A complexidade do agronegócio brasileiro exige ferramentas à altura. A Agraas foi construída com a mesma atenção técnica de qualquer produto de tecnologia de ponta.",
+    Icon: Layers,
+    title: "Custo se enxerga por atividade",
+    text: "Sem saber quanto cada lote, talhão ou galpão custa e rende, a margem vira palpite. O resultado precisa sair por atividade, e o que é comum a todas fica separado.",
   },
   {
-    Icon: Globe,
-    title: "Dados geram soberania",
-    text: "Quando o Brasil documenta sua cadeia produtiva, ele negocia em posição de força com compradores institucionais de qualquer parte do mundo.",
+    Icon: ClipboardCheck,
+    title: "A escrituração é do contador",
+    text: "A Agraas organiza a informação e entrega o fechamento do mês pronto. Quem escritura e confere o lado fiscal continua sendo o contador.",
   },
 ];
 
@@ -59,7 +61,7 @@ export default async function SobrePage() {
         <div className="mx-auto max-w-[1200px] px-6 py-28 lg:px-10 lg:py-36">
           <FadeIn>
             <h1 className="max-w-[880px] text-[clamp(2.2rem,5.2vw,4rem)] font-medium leading-[1] tracking-[-.03em] text-white">
-              A empresa que está construindo a infraestrutura digital do agro brasileiro.
+              A gestão da fazenda não precisa caber numa planilha e em um grupo de WhatsApp.
             </h1>
           </FadeIn>
         </div>
@@ -70,23 +72,20 @@ export default async function SobrePage() {
         <div className="mx-auto max-w-[760px] px-6 py-24 lg:py-32">
           <FadeIn>
             <h2 className="text-[clamp(1.8rem,3.5vw,2.6rem)] font-medium leading-[1.1] tracking-[-.02em] text-[var(--text-primary)]">
-              A lacuna que ninguém tinha fechado.
+              Por que a Agraas existe.
             </h2>
           </FadeIn>
 
           <FadeIn delay={0.15}>
             <div className="mt-10 space-y-6 text-[1.0625rem] leading-[1.85] text-[var(--text-secondary)]">
               <p>
-                O Brasil é o maior exportador mundial de carne bovina, soja, café, açúcar e suco de laranja. Lidera em volume, em produtividade e em diversidade. Mas, do outro lado da mesa, quem compra raramente sabe de onde vem o que recebe.
+                A rotina de uma fazenda gera papel o tempo todo. As notas fiscais se acumulam na gaveta e no e-mail. O diesel sai do tanque sem que se saiba para qual máquina e para qual atividade. O custo de cada lote ou talhão fica desconhecido até alguém sentar para refazer a conta. E as contas a pagar e a receber ficam espalhadas entre planilha, caderno e mensagem de WhatsApp.
               </p>
               <p>
-                Quem compra essa produção no exterior raramente consegue rastrear de qual fazenda saiu o animal, como o talhão foi conduzido ou se o protocolo combinado foi cumprido em cada etapa. A mesma opacidade se repete na carne, na soja, no café, no milho e no algodão — e custa caro: em margem que escapa do produtor, em confiança que falta ao comprador, em mercados que o Brasil deixa de acessar.
-              </p>
-              <p>
-                Não é um problema técnico. É uma escolha que, até agora, ninguém tinha feito.
+                Em geral, quem cuida disso é o próprio produtor ou uma pessoa só, entre uma tarefa de campo e outra. Os sistemas de gestão existentes costumam pedir uma equipe para alimentá-los, e o dado acaba atrasado ou incompleto.
               </p>
               <p className="text-[var(--text-primary)]">
-                A Agraas existe para fazer essa escolha — e entregar a infraestrutura que transforma o dia a dia de uma fazenda brasileira em prova verificável de origem, qualidade e conformidade. Para o produtor, é capital reputacional construído evento a evento. Para o comprador, é a certeza de que o que está chegando é o que foi negociado.
+                A Agraas existe para que duas pessoas operem a gestão da fazenda: quem lança e quem decide. A nota fiscal entra e vira conta a pagar, entrada de estoque e custo da atividade. O abastecimento sai do tanque e vai para a máquina. No fim do mês, o fechamento segue organizado para o contador.
               </p>
             </div>
           </FadeIn>
@@ -141,14 +140,15 @@ export default async function SobrePage() {
           style={{
             background:
               "linear-gradient(135deg, var(--sidebar) 0%, var(--sidebar-2) 100%)",
-            opacity: 0.92,
+            // 0,92 escondia a foto quase inteira; 0,8 deixa o entardecer aparecer e o texto legível.
+            opacity: 0.8,
           }}
         />
 
         <div className="mx-auto max-w-[880px] px-6 py-28 text-center lg:py-36">
           <FadeIn>
             <p className="mx-auto max-w-[720px] text-[clamp(1.4rem,3vw,2.2rem)] font-medium leading-[1.35] tracking-[-.015em] text-white">
-              &ldquo;Ser a infraestrutura digital do agronegócio brasileiro — da fazenda à mesa, do Brasil ao mundo.&rdquo;
+              &ldquo;Organizar a gestão da fazenda para que o produtor saiba, atividade por atividade, quanto custa e quanto rende.&rdquo;
             </p>
           </FadeIn>
         </div>
@@ -159,16 +159,15 @@ export default async function SobrePage() {
         <div className="mx-auto max-w-[760px] px-6 py-24 lg:py-32">
           <FadeIn>
             <h2 className="text-[clamp(1.8rem,3.5vw,2.6rem)] font-medium leading-[1.1] tracking-[-.02em] text-[var(--text-primary)]">
-              Fundada em 2025. Em operação no campo.
+              Fundada em 2025, em São Paulo.
             </h2>
           </FadeIn>
 
           <FadeIn delay={0.15}>
             <div className="mt-8 space-y-5 text-[1.0625rem] leading-[1.85] text-[var(--text-secondary)]">
               <p>
-                A Agraas foi fundada em 2025 em São Paulo por um time com raízes profundas no agronegócio brasileiro. A plataforma foi construída do zero e tem seu primeiro cliente real em Goiás — uma fazenda de cria com rebanho Nelore, com a primeira nota fiscal já recebida pela plataforma e o onboarding do rebanho como próximo passo.
+                A Agraas foi fundada em 2025, em São Paulo, por cinco sócios. O Agraas Gestão é o nosso produto: um mini ERP da fazenda para pecuária e agricultura, que roda no navegador do computador e do celular.
               </p>
-              <p>Estamos em processo de captação para escalar a operação em todo o Brasil.</p>
             </div>
           </FadeIn>
         </div>
@@ -185,7 +184,7 @@ export default async function SobrePage() {
             </FadeIn>
             <FadeIn delay={0.1}>
               <p className="mt-5 max-w-[620px] text-[1rem] leading-[1.75] text-[var(--text-secondary)]">
-                Cinco co-founders com raízes profundas no agronegócio brasileiro — da operação de campo à cadeia exportadora.
+                Os cinco sócios que fundaram a empresa.
               </p>
             </FadeIn>
           </div>
@@ -237,7 +236,7 @@ export default async function SobrePage() {
               Vamos construir junto.
             </h2>
             <p className="mt-4 max-w-[520px] text-[1rem] leading-[1.75] text-[var(--text-muted)]">
-              Fazendeiro, comprador, fornecedor, parceiro ou investidor — a porta está aberta.
+              Produtor, contador, parceiro ou investidor: a porta está aberta.
             </p>
           </FadeIn>
           <FadeIn delay={0.15}>

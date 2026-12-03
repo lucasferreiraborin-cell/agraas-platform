@@ -4,10 +4,12 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import PublicShell from "@/app/components/ui/PublicShell";
 import HeroParallaxImage from "@/app/components/ui/HeroParallaxImage";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/app/components/ui/Motion";
+import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import {
-  EMPRESA, FAQ_RASTREIO, GESTAO, RASTREIO, SITE_URL, faqJsonLd, rastreioJsonLd,
+  EMPRESA, FAQ_RASTREIO, GESTAO, RASTREIO, RASTREIO_PUBLICO, SITE_URL, faqJsonLd, rastreioJsonLd,
 } from "@/lib/site/conteudo";
+import { FOTOS } from "@/lib/site/fotos";
 
 // Página pública do Agraas Rastreio (03/12/2026), no mesmo formato de /gestao-rural.
 // Conteúdo vem de lib/site/conteudo.ts (RASTREIO, FAQ_RASTREIO): só o que o produto faz hoje.
@@ -30,7 +32,8 @@ export const metadata: Metadata = {
   },
 };
 
-const IMG_HERO = "/images/lp/rebanho-nelore.png";
+// 03/12/2026: a foto antiga (PNG de 2,6 MB) saiu; usa a curadoria de lib/site/fotos.ts.
+const IMG_HERO = FOTOS.neloreEmPasto.src;
 const CONTATO = `mailto:${EMPRESA.email}?subject=${encodeURIComponent("Quero conhecer o Agraas Rastreio")}`;
 
 // O que cada pilar do Score considera (lib/agraas-analytics e /scores).
@@ -45,6 +48,9 @@ const btnPrimario =
   "group inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-7 py-[14px] text-[.9375rem] font-semibold text-white shadow-[var(--shadow-green)] transition-all hover:bg-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 export default async function RastreioPage() {
+  // 03/12/2026: Rastreio oculto no site público (RASTREIO_PUBLICO em lib/site/conteudo.ts).
+  if (!RASTREIO_PUBLICO) redirect(GESTAO.caminho);
+
   // Logado já tem o cabeçalho da plataforma (layout raiz) — mesmo padrão de /sobre.
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
