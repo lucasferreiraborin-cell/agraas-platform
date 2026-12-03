@@ -378,7 +378,9 @@ export async function VisaoGeral({ ctx, hoje, periodo: periodoParam, estimativa:
       </Cartao>
 
       {/* ─────────────── Para onde vai o dinheiro + atrasos ─────────────── */}
-      <div className="grid gap-5 lg:grid-cols-5">
+      {/* grid-cols-1 = minmax(0,1fr): sem ele a coluna única do celular cresce até o
+          conteúdo mais largo e a página rola de lado (visto em 390 px, 03/12). */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
         <section id="para-onde-vai" aria-labelledby="para-onde-vai-t" className="scroll-mt-24 rounded-3xl border border-[var(--border)] bg-white shadow-[var(--shadow-soft)] lg:col-span-3">
           <div className="flex flex-col gap-3 border-b border-[var(--border)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <h2 id="para-onde-vai-t" className="text-[.95rem] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">Para onde vai o dinheiro</h2>
@@ -462,7 +464,7 @@ export async function VisaoGeral({ ctx, hoje, periodo: periodoParam, estimativa:
       </div>
 
       {/* ─────────────── Maiores fornecedores e clientes ─────────────── */}
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Cartao titulo="Maiores fornecedores" acao={<span className="text-[.74rem] text-[var(--text-muted)]">{cmp.rotulo}</span>}>
           <ListaMaiores r={fornecedores} tipo="pagar" de={cmp.atual.inicio} ate={cmp.atual.fim} rotuloPeriodo={cmp.rotulo} />
         </Cartao>
