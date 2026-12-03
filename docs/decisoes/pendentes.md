@@ -103,6 +103,31 @@ produção: 171 + 179 rodam sem erro e são idempotentes.
 **Muda quando vier:** pesagem, aplicação, movimentação, RFID e certificação
 voltam a gravar pelo site e pelo app.
 
+### D-14 · Saldo das contas bancárias (186) *(03/12)*
+Escrita, testes verdes, **não aplicada**. **Padrão:** aguardar "pode ativar o saldo";
+com a ordem, ensaio desfeito + aplicação + teste pelo site. **Muda:** a projeção do
+Financeiro passa a partir do saldo real (hoje parte de zero, com aviso na tela).
+
+### D-15 · Fazenda simulada — onde gravar *(03/12)*
+Pedido do Lucas: "na minha conta". Na conta admin dele não dá para testar as telas
+(sem a senha dele). **Padrão sem resposta:** conta nova `simulacao@agraas.com.br` com
+login para os dois. Gravação no banco precisa de "pode gravar".
+
+### D-16 · Site — o que volta *(03/12)*
+Saíram por falta de base: "Começar gratuitamente", "taxa prevista de 2%" do
+marketplace, caso da FSJBE, números de mercado e a seção regulatória.
+**Padrão:** ficam fora; voltam com a resposta do Lucas (e fonte, quando for número/norma).
+
+### D-17 · Guard de comunicação desatualizado *(03/12)*
+`.claude/skills/agraas-fsjbe-guard` ainda diz "100% pecuária bovina". **Padrão:** segue
+valendo o CLAUDE.md (D-13); o guard só é reescrito com o ok do Lucas.
+
+### D-18 · Custo de IA *(03/12)*
+Modelo em planilha (Desktop\Agraas). ~R$ 18 por fazenda/mês na fazenda média
+(PREMISSA de volume); hoje ~R$ 31/mês (só o cartão diário do painel, 9 clientes).
+**Proposta (decisão do Lucas, custo × qualidade):** cartão do painel no Haiku 5.5 +
+lote + só em dias com acesso (−99% nesse item). **Padrão:** nada muda sem ok.
+
 
 ---
 
