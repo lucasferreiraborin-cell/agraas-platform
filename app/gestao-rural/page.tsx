@@ -9,6 +9,7 @@ import {
   ATIVIDADES_ATENDIDAS, EMPRESA, FAQ_GESTAO, GESTAO, RASTREIO, SITE_URL,
   faqJsonLd, gestaoJsonLd,
 } from "@/lib/site/conteudo";
+import { GUIAS } from "@/lib/site/guias";
 
 // Página pública do Agraas Gestão (03/12/2026). Antes, "Gestão rural" no menu
 // levava direto ao login — quem chegava pelo site não via o que o produto faz.
@@ -107,7 +108,7 @@ export default async function GestaoRuralPage() {
               Cada lançamento entra uma vez e aparece onde precisa: no estoque, nas contas, no custo do lote ou do talhão e no fechamento do mês.
             </p>
           </FadeIn>
-          <StaggerContainer className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <StaggerContainer className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {GESTAO.recursos.map((r, i) => (
               <StaggerItem key={r.titulo}>
                 <article className="h-full rounded-2xl border border-[var(--border)] bg-white p-7 transition-colors hover:border-[var(--border-strong)]">
@@ -123,7 +124,7 @@ export default async function GestaoRuralPage() {
 
       {/* ═══ PECUÁRIA E AGRICULTURA ═════════════════════════════════════════ */}
       <section className="bg-[var(--surface-soft)]" aria-labelledby="atividades">
-        <div className="mx-auto grid max-w-[1200px] gap-10 px-6 py-20 lg:grid-cols-[1fr_1.1fr] lg:px-10 lg:py-24">
+        <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-10 px-6 py-20 lg:grid-cols-[1fr_1.1fr] lg:px-10 lg:py-24">
           <FadeIn>
             <h2 id="atividades" className="text-[clamp(1.6rem,3vw,2.2rem)] font-medium leading-[1.12] tracking-[-.02em] text-[var(--text-primary)]">
               Pecuária e agricultura na mesma conta.
@@ -150,7 +151,7 @@ export default async function GestaoRuralPage() {
               Quatro passos para a fazenda estar montada.
             </h2>
           </FadeIn>
-          <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {GESTAO.passos.map((p, i) => (
               <li key={p.titulo} className="rounded-2xl border border-[var(--border)] p-6">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[.875rem] font-semibold text-[var(--primary-hover)]">
@@ -166,7 +167,7 @@ export default async function GestaoRuralPage() {
 
       {/* ═══ RASTREIO NA MESMA CONTA ════════════════════════════════════════ */}
       <section style={{ backgroundColor: "#0f3517" }} aria-labelledby="rastreio">
-        <div className="mx-auto grid max-w-[1200px] gap-12 px-6 py-20 lg:grid-cols-[1fr_1.2fr] lg:px-10 lg:py-24">
+        <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-12 px-6 py-20 lg:grid-cols-[1fr_1.2fr] lg:px-10 lg:py-24">
           <FadeIn>
             <p className="text-[.75rem] font-semibold uppercase tracking-[.22em] text-white/60">{RASTREIO.nome}</p>
             <h2 id="rastreio" className="mt-4 text-[clamp(1.6rem,3vw,2.2rem)] font-medium leading-[1.12] tracking-[-.02em] text-white">
@@ -177,14 +178,36 @@ export default async function GestaoRuralPage() {
               href={RASTREIO.caminho}
               className="mt-8 inline-flex items-center gap-2 text-[.9375rem] font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-white"
             >
-              Entrar no {RASTREIO.nome} <ArrowRight size={15} />
+              Conhecer o {RASTREIO.nome} <ArrowRight size={15} />
             </Link>
           </FadeIn>
-          <ul className="grid gap-4 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {RASTREIO.recursos.map((r) => (
               <li key={r.titulo} className="rounded-2xl border border-white/10 bg-white/[.04] p-6">
                 <h3 className="text-[1rem] font-semibold text-white">{r.titulo}</h3>
                 <p className="mt-2 text-[.9rem] leading-[1.65] text-white/75">{r.texto}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ═══ GUIAS ══════════════════════════════════════════════════════════ */}
+      <section className="bg-[var(--surface-soft)]" aria-labelledby="guias">
+        <div className="mx-auto max-w-[1200px] px-6 py-20 lg:px-10 lg:py-24">
+          <h2 id="guias" className="text-[clamp(1.6rem,3vw,2.2rem)] font-medium leading-[1.12] tracking-[-.02em] text-[var(--text-primary)]">
+            Guias para o dia a dia da fazenda
+          </h2>
+          <ul className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {GUIAS.map((g) => (
+              <li key={g.slug}>
+                <Link
+                  href={`/guias/${g.slug}`}
+                  className="block h-full rounded-2xl border border-[var(--border)] bg-white p-6 transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                >
+                  <h3 className="text-[1rem] font-semibold leading-[1.4] text-[var(--text-primary)]">{g.titulo}</h3>
+                  <p className="mt-2 text-[.9rem] leading-[1.65] text-[var(--text-secondary)]">{g.descricao}</p>
+                </Link>
               </li>
             ))}
           </ul>

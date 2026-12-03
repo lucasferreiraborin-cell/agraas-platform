@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Home, FileText, Wallet, Package, Fuel, Layers, ClipboardCheck, Menu, X, ArrowUpRight, Upload,
+  Home, FileText, Wallet, Package, Fuel, Layers, ClipboardCheck, Menu, X, Upload,
 } from "lucide-react";
+import { TrocarProduto } from "@/app/components/ui/MarcaProduto";
 import type { LucideIcon } from "lucide-react";
 
 type Item = { href: string; label: string; icon: LucideIcon; desc: string; curto: string };
@@ -34,6 +35,8 @@ function Lista({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav className="flex flex-col gap-1 px-4 py-5" aria-label="Agraas Gestão">
+      {/* Mesmo atalho, no mesmo lugar, que a barra do Agraas Rastreio. */}
+      <TrocarProduto para="rastreio" />
       {GESTAO_ITENS.map((it) => {
         const on = ativo(pathname, it.href);
         const Icon = it.icon;
@@ -52,16 +55,6 @@ function Lista({ onNavigate }: { onNavigate?: () => void }) {
           </Link>
         );
       })}
-      <div className="mt-6 border-t border-white/10 pt-5">
-        {/* Sai do /gestao: navegação completa (o shell é escolhido no servidor). */}
-        <a
-          href="/painel"
-          className={`flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-[.8rem] text-white/70 transition hover:bg-white/10 hover:text-white ${FOCO}`}
-        >
-          Rastreio e passaporte
-          <ArrowUpRight size={14} aria-hidden />
-        </a>
-      </div>
     </nav>
   );
 }

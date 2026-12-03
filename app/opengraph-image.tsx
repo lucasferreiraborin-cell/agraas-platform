@@ -87,7 +87,7 @@ export default function OpengraphImage() {
                 marginTop: 4,
               }}
             >
-              Plataforma do agro brasileiro
+              Gestão rural e rastreio
             </span>
           </div>
         </div>
@@ -111,7 +111,7 @@ export default function OpengraphImage() {
               marginBottom: 20,
             }}
           >
-            Piloto em campo · Jussara-GO
+            Agraas Gestão · Agraas Rastreio
           </span>
           <span
             style={{
@@ -122,7 +122,7 @@ export default function OpengraphImage() {
               lineHeight: 0.98,
             }}
           >
-            O agro do Brasil,
+            A gestão da fazenda
           </span>
           <span
             style={{
@@ -134,7 +134,7 @@ export default function OpengraphImage() {
               fontStyle: "italic",
             }}
           >
-            auditável em tempo real.
+            e o rastreio do rebanho.
           </span>
         </div>
 
@@ -149,9 +149,8 @@ export default function OpengraphImage() {
           }}
         >
           {[
-            { v: "5", l: "cadeias integradas" },
-            { v: "104+", l: "módulos na plataforma" },
-            { v: "1", l: "passaporte por animal" },
+            { v: "Gestão", l: "nota, estoque, diesel e contas" },
+            { v: "Rastreio", l: "passaporte de cada animal" },
           ].map((k) => (
             <div key={k.l} style={{ display: "flex", flexDirection: "column" }}>
               <span

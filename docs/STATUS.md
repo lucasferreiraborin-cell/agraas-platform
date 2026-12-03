@@ -45,6 +45,20 @@
   anon sem acesso a `bank_accounts`) — precisa de ordem.
 - **Rollback 185 corrigido:** apontava para `products.categoria_id`, coluna que não existe
   (a certa é `categoria_gerencial_id`) — falharia se fosse rodado.
+- **Site 2ª leva + marca única (no ar após conferência em build de produção local, computador e
+  celular):** página inicial reescrita (Gestão → Rastreio → marketplace → perguntas), página
+  **`/rastreio`**, **`/guias`** com 3 guias (diesel, custo por hectare/cabeça, fechamento para o
+  contador; schema Article), menu público Gestão · Rastreio · Marketplace · Guias · Sobre nós.
+  Marca: barras laterais do Rastreio e do Gestão da mesma família ("Agraas Rastreio"/"Agraas
+  Gestão", atalho "Ir para" no mesmo lugar), logins gêmeos com link cruzado, imagem de
+  compartilhamento corrigida (dizia "104+ módulos", "5 cadeias", "Piloto · Jussara-GO"). Saíram
+  da página inicial 7 seções com afirmações sem base (números de mercado sem fonte, seção
+  regulatória sem norma, recursos inexistentes, caso FSJBE sem autorização) e 3 componentes
+  mortos com Halal/portos. **Corrigido também:** a gaveta do menu do Rastreio no celular ficava
+  presa nos 80 px do cabeçalho (backdrop-filter) — agora abre por portal na tela inteira.
+  Pendências do Lucas (Q): grátis no cadastro? taxa do marketplace? caso FSJBE volta? números e
+  argumento regulatório com fonte? atualizar o guard (ainda diz "100% bovino")?
+- **Dev local:** `next dev` agora roda JS (CSP com eval só em desenvolvimento).
 
 ## 01/12/2026 — ativação em produção
 

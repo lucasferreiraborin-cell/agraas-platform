@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { contextoGestao } from "@/lib/gestao/contexto";
 import { GestaoSidebar, GestaoBottomNav } from "./GestaoNav";
 import GestaoSair from "./GestaoSair";
+import { MarcaProduto, PRODUTOS } from "@/app/components/ui/MarcaProduto";
 
 export const metadata: Metadata = {
   title: { default: "Agraas Gestão", template: "%s · Agraas Gestão" },
@@ -13,13 +14,8 @@ export default async function GestaoLayout({ children }: { children: React.React
 
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col overflow-y-auto bg-[linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-2)_100%)] lg:flex">
-        <div className="border-b border-white/10 px-7 py-7">
-          <p className="text-[10px] uppercase tracking-[0.32em] text-white/50">Mini ERP do agro</p>
-          <p className="mt-2 text-[1.9rem] font-semibold leading-none tracking-[-0.06em] text-white">
-            Agraas <span className="font-normal text-white/60">Gestão</span>
-          </p>
-        </div>
+      <aside className="sticky top-0 hidden h-screen w-[288px] shrink-0 flex-col overflow-y-auto bg-[linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-2)_100%)] lg:flex">
+        <MarcaProduto produto={PRODUTOS.gestao.nome} descricao={PRODUTOS.gestao.descricao} />
         <GestaoSidebar />
         <div className="mt-auto border-t border-white/10 px-7 py-5">
           <p className="truncate text-[.8rem] font-medium text-white/85">{ctx.clientName}</p>

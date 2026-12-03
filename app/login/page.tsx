@@ -1,21 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { ArrowRight, Loader2 } from "lucide-react";
 import AuthShell from "@/app/components/ui/AuthShell";
+import {
+  AuthCabecalho, AuthRodape, authBotao, authErro, authInput, authLabel, authLink,
+} from "@/app/components/ui/AuthPieces";
 
-const SIDEBAR_MESSAGES_LOGIN = [
-  "Do pasto brasileiro ao comprador do outro lado do mundo.",
-  "Cada animal, cada saca, auditável em tempo real.",
-  "A camada de confiança do agro brasileiro.",
-];
-
-const SIDEBAR_MESSAGES_RESET = [
-  "Recuperar o acesso é simples. Enviamos um link direto para seu e-mail.",
-];
+// 03/12/2026: mensagem fixa (antes girava entre três frases, uma delas sobre
+// "comprador do outro lado do mundo") e selos só do que o produto faz.
+const MENSAGEM_LOGIN =
+  "Cada animal com a sua história: identidade, pesagens, sanidade e Score Agraas — na mesma conta da gestão da fazenda.";
+const MENSAGEM_RESET = "Recuperar o acesso é simples. Enviamos um link direto para seu e-mail.";
 
 export default function LoginPage() {
   const [email, setEmail]       = useState("");
@@ -28,9 +26,6 @@ export default function LoginPage() {
   const [resetLoading, setResetLoading]   = useState(false);
   const [resetSent, setResetSent]         = useState(false);
   const [resetError, setResetError]       = useState("");
-
-  const [messageIdx, setMessageIdx] = useState(0);
-  const messages = showReset ? SIDEBAR_MESSAGES_RESET : SIDEBAR_MESSAGES_LOGIN;
 
   const router = useRouter();
   const supabase = createBrowserClient(
@@ -67,39 +62,30 @@ export default function LoginPage() {
     setResetSent(true);
   }
 
-  useEffect(() => {
-    if (showReset) return;
-    const id = setInterval(() => {
-      setMessageIdx((i) => (i + 1) % SIDEBAR_MESSAGES_LOGIN.length);
-    }, 6000);
-    return () => clearInterval(id);
-  }, [showReset]);
-
-  const inputCls =
-    "w-full rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm text-[var(--text-primary)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15";
+  const inputCls = authInput;
 
   return (
     <AuthShell
-      sidebarMessage={messages[messageIdx]}
-      sidebarBadges={["NF-e", "MAPA", "GTA", "LCDPR"]} // P9: "SIF" sugeria certificação que a FSJBE não tem
+      produto="Rastreio"
+      sidebarSubtitle="Passaporte digital do rebanho"
+      sidebarMessage={showReset ? MENSAGEM_RESET : MENSAGEM_LOGIN}
+      sidebarBadges={["Passaporte", "Pesagens", "Sanidade", "Score Agraas"]}
     >
       {!showReset ? (
         <>
-          <div>
-            <h1 className="text-[1.8rem] font-semibold tracking-[-.02em] text-[var(--text-primary)]">
-              Entrar na plataforma
-            </h1>
-            <p className="mt-2 text-[.9375rem] text-[var(--text-muted)]">
-              Acesse o passaporte digital, scores e marketplace.
-            </p>
-          </div>
+          <AuthCabecalho
+            produto="rastreio"
+            titulo="Entrar no Agraas Rastreio"
+            descricao="Passaporte digital, pesagens, sanidade e Score Agraas de cada animal."
+          />
 
           <form onSubmit={handleLogin} className="mt-8 space-y-4">
             <div>
-              <label className="mb-2 block text-[.8125rem] font-semibold text-[var(--text-primary)]">
+              <label htmlFor="r-email" className={authLabel}>
                 E-mail
               </label>
               <input
+                id="r-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -111,22 +97,11 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label className="block text-[.8125rem] font-semibold text-[var(--text-primary)]">
-                  Senha
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowReset(true);
-                    setResetEmail(email);
-                  }}
-                  className="text-[.75rem] font-medium text-[var(--text-muted)] transition hover:text-[var(--primary)]"
-                >
-                  Esqueci minha senha
-                </button>
-              </div>
+              <label htmlFor="r-senha" className={authLabel}>
+                Senha
+              </label>
               <input
+                id="r-senha"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -138,16 +113,12 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[.8125rem] text-red-700">
+              <div role="alert" className={authErro}>
                 {error}
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] py-3.5 text-[.9375rem] font-semibold text-white shadow-[var(--shadow-green)] transition-all hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <button type="submit" disabled={loading} className={authBotao}>
               {loading ? (
                 <>
                   <Loader2 size={16} className="animate-spin" />
@@ -162,15 +133,24 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-8 text-center text-[.875rem] text-[var(--text-muted)]">
-            Não tem conta?{" "}
-            <Link
-              href="/cadastro"
-              className="font-semibold text-[var(--primary)] hover:underline"
-            >
-              Criar conta
-            </Link>
-          </p>
+          <AuthRodape
+            produto="rastreio"
+            recuperar={
+              <>
+                Esqueceu a senha?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowReset(true);
+                    setResetEmail(email);
+                  }}
+                  className={`${authLink} text-[.8125rem]`}
+                >
+                  Recuperar acesso
+                </button>
+              </>
+            }
+          />
         </>
       ) : (
         <>

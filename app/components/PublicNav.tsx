@@ -7,8 +7,10 @@ import { Menu, X } from "lucide-react";
 // 03/12/2026: "Gestão rural" abre a página do produto (antes caía direto no login)
 // e "Entrar" abre a escolha Gestão × Rastreio (antes levava só ao Rastreio).
 const LINKS = [
-  { href: "/gestao-rural", label: "Gestão rural" },
+  { href: "/gestao-rural", label: "Gestão" },
+  { href: "/rastreio", label: "Rastreio" },
   { href: "/marketplace", label: "Marketplace" },
+  { href: "/guias", label: "Guias" },
   { href: "/sobre", label: "Sobre nós" },
 ];
 
@@ -29,7 +31,7 @@ export default function PublicNav() {
           Agraas
         </Link>
 
-        <div className="hidden items-center gap-8 md:flex">
+        <div className="hidden items-center gap-6 md:flex lg:gap-8">
           {LINKS.map((l) => (
             <Link
               key={l.href}

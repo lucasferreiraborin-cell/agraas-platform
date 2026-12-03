@@ -78,14 +78,21 @@ export const GESTAO = {
 
 export const RASTREIO = {
   nome: "Agraas Rastreio",
-  caminho: "/login",
+  /** Página pública do produto. */
+  caminho: "/rastreio",
+  /** Login do produto. */
+  entrar: "/login",
   resumo:
-    "Passaporte digital de cada animal: identidade, pesagens, sanidade e histórico, com o Score Agraas recalculado a cada evento.",
+    "Passaporte digital de cada animal: identidade, pesagens, sanidade e histórico, com o Score Agraas atualizado conforme os eventos do animal.",
   recursos: [
-    { titulo: "Passaporte individual", texto: "Identidade, origem, eventos e histórico de cada animal, com página pública de consulta." },
+    { titulo: "Passaporte individual", texto: "Identidade, origem, eventos e histórico de cada animal, com página pública de consulta que abre sem cadastro." },
     { titulo: "Pesagens", texto: "Pesagem por animal, com histórico e ganho de peso." },
     { titulo: "Sanidade e carência", texto: "Vacinas e aplicações com carência calculada e calendário sanitário." },
-    { titulo: "Score Agraas", texto: "Cinco dimensões com pesos fixos e fórmula transparente; o comprador vê o mesmo número que você." },
+    {
+      titulo: "Score Agraas",
+      texto:
+        "Calculado sobre os pilares do Documento 237 da Embrapa — produtivo, sanidade, rastreabilidade e certificações; o pilar reprodutivo está em preparação. Pesos fixos, composição à vista, e o passaporte público mostra o mesmo número que você vê.",
+    },
   ] satisfies Recurso[],
 } as const;
 
@@ -155,7 +162,7 @@ export const FAQ_GERAL: Pergunta[] = [
   },
   {
     q: "Meus dados ficam seguros e são meus?",
-    a: "Sim. Cada cliente só enxerga os próprios dados, com isolamento feito no banco de dados, e os dados podem ser exportados completos em Excel a qualquer momento.",
+    a: "Sim. Cada cliente só enxerga os próprios dados, com isolamento feito no banco de dados, e é possível baixar tudo a qualquer momento: um arquivo .zip com uma planilha CSV por assunto, o XML de cada nota e um LEIAME explicando as colunas.",
   },
   {
     q: "Funciona sem internet no campo?",
@@ -163,15 +170,51 @@ export const FAQ_GERAL: Pergunta[] = [
   },
   {
     q: "O Score Agraas é auditável?",
-    a: "Sim. O algoritmo avalia cinco dimensões com pesos fixos e fórmula transparente, recalculada a cada evento. O comprador enxerga o mesmo número que você vê.",
+    a: "A composição fica à vista. O Score parte dos pilares do Documento 237 da Embrapa (produtivo, sanidade, rastreabilidade e certificações; o reprodutivo está em preparação), com pesos fixos, e o passaporte público mostra o mesmo número que você vê.",
   },
   {
     q: "Posso trazer dados de outros sistemas?",
     a: "Sim, por planilha (com modelo pronto) e pelo XML das notas fiscais. Integrações diretas com outros sistemas são avaliadas caso a caso.",
   },
   {
-    q: "Como funciona a cobrança do marketplace?",
-    a: "Publicar anúncios é gratuito. A transação acontece direto entre comprador e vendedor, com a nota conciliada na plataforma. Taxa de sucesso prevista de 2% sobre transações fechadas, paga pelo vendedor.",
+    q: "O que é o marketplace da Agraas?",
+    a: "Um espaço para anunciar e encontrar animais, safras, insumos, máquinas e equipamentos do agro. A consulta aos anúncios é aberta e a negociação acontece entre comprador e vendedor. Para condições de uso, fale com contato@agraas.com.br.",
+  },
+];
+
+/** Perguntas da página do Agraas Rastreio. Só o que o produto faz hoje. */
+export const FAQ_RASTREIO: Pergunta[] = [
+  {
+    q: "O que é o Agraas Rastreio?",
+    a: "O passaporte digital de cada animal: identidade, origem, pesagens, vacinas e aplicações, eventos e histórico, com o Score Agraas atualizado conforme os eventos do animal. Roda no navegador, no computador e no celular.",
+  },
+  {
+    q: "O que fica no passaporte do animal?",
+    a: "Identidade e origem do animal, pesagens com ganho de peso, vacinas e aplicações com a carência calculada, calendário sanitário e o histórico dos eventos.",
+  },
+  {
+    q: "Como funciona o Score Agraas?",
+    a: "O Score parte dos pilares do Documento 237 da Embrapa: produtivo, sanidade, rastreabilidade e certificações. O pilar reprodutivo está em preparação. Os pesos são fixos e a composição do número fica à vista.",
+  },
+  {
+    q: "Quem pode ver o passaporte de um animal?",
+    a: "Cada animal tem uma página pública de consulta, que abre sem cadastro para quem receber o link. O painel completo, com todos os dados de manejo, é só da conta do produtor.",
+  },
+  {
+    q: "O Agraas Rastreio serve para outras espécies?",
+    a: "O rastreio individual é focado em bovinos. A gestão da fazenda, no Agraas Gestão, atende também outras criações e a agricultura.",
+  },
+  {
+    q: "Consigo trazer o rebanho que já está em planilha?",
+    a: "Sim. O importador lê a planilha, mostra uma prévia, confere linha a linha e só grava depois da sua confirmação.",
+  },
+  {
+    q: "O Rastreio e o Gestão usam a mesma conta?",
+    a: "Sim. A conta é a mesma; cada produto tem a sua entrada. O Agraas Gestão cuida de nota fiscal, estoque, diesel, contas e resultado por atividade.",
+  },
+  {
+    q: "Funciona sem internet no curral?",
+    a: "Ainda não. O Agraas Rastreio roda no navegador e precisa de conexão no momento do lançamento.",
   },
 ];
 
@@ -230,6 +273,25 @@ export function organizacaoJsonLd() {
       publisher: { "@id": `${SITE_URL}/#organizacao` },
     },
   ];
+}
+
+/** SoftwareApplication (schema.org) do Agraas Rastreio. Mesma regra: sem preço
+ *  nem avaliação inventados. */
+export function rastreioJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "@id": `${SITE_URL}${RASTREIO.caminho}#software`,
+    name: RASTREIO.nome,
+    url: `${SITE_URL}${RASTREIO.caminho}`,
+    applicationCategory: "BusinessApplication",
+    applicationSubCategory: "Rastreabilidade de rebanho bovino",
+    operatingSystem: "Web (navegador no computador e no celular)",
+    inLanguage: "pt-BR",
+    description: RASTREIO.resumo,
+    featureList: RASTREIO.recursos.map((r) => r.titulo),
+    publisher: { "@id": `${SITE_URL}/#organizacao` },
+  };
 }
 
 /** SoftwareApplication (schema.org) do Agraas Gestão. Sem preço nem nota de

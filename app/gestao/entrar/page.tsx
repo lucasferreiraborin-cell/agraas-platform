@@ -5,6 +5,9 @@ import { createBrowserClient } from "@supabase/ssr";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Loader2 } from "lucide-react";
 import AuthShell from "@/app/components/ui/AuthShell";
+import {
+  AuthCabecalho, AuthRodape, authBotao, authErro, authInput, authLabel, authLink,
+} from "@/app/components/ui/AuthPieces";
 
 function Formulario() {
   const [email, setEmail] = useState("");
@@ -33,20 +36,15 @@ function Formulario() {
     router.refresh();
   }
 
-  const inputCls =
-    "w-full rounded-2xl border border-[var(--border-strong)] bg-white px-4 py-3 text-base sm:text-sm text-[var(--text-primary)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15";
+  const inputCls = authInput;
 
   return (
     <>
-      <div>
-        <p className="text-[.85rem] font-semibold text-[var(--primary)]">Agraas Gestão</p>
-        <h1 className="mt-2 text-[1.8rem] font-semibold tracking-[-.02em] text-[var(--text-primary)]">
-          Entrar na gestão da fazenda
-        </h1>
-        <p className="mt-2 text-[.9375rem] text-[var(--text-muted)]">
-          Notas, contas, diesel e fechamento do mês — pecuária e lavoura no mesmo lugar.
-        </p>
-      </div>
+      <AuthCabecalho
+        produto="gestao"
+        titulo="Entrar no Agraas Gestão"
+        descricao="Notas, contas, diesel e fechamento do mês — pecuária e lavoura no mesmo lugar."
+      />
 
       {semConta && (
         <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[.8125rem] text-amber-800">
@@ -56,30 +54,27 @@ function Formulario() {
 
       <form onSubmit={entrar} className="mt-8 space-y-4">
         <div>
-          <label htmlFor="g-email" className="mb-2 block text-[.8125rem] font-semibold text-[var(--text-primary)]">E-mail</label>
+          <label htmlFor="g-email" className={authLabel}>E-mail</label>
           <input id="g-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
             className={inputCls} placeholder="seu@email.com" autoComplete="email" />
         </div>
         <div>
-          <label htmlFor="g-senha" className="mb-2 block text-[.8125rem] font-semibold text-[var(--text-primary)]">Senha</label>
+          <label htmlFor="g-senha" className={authLabel}>Senha</label>
           <input id="g-senha" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
             className={inputCls} placeholder="••••••••" autoComplete="current-password" />
         </div>
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[.8125rem] text-red-700">{error}</div>
+          <div role="alert" className={authErro}>{error}</div>
         )}
-        <button type="submit" disabled={loading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--primary)] py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] text-[.9375rem] font-semibold text-white shadow-[var(--shadow-green)] transition-all hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60">
+        <button type="submit" disabled={loading} className={authBotao}>
           {loading ? (<><Loader2 size={16} className="animate-spin" /> Entrando</>) : (<>Entrar <ArrowRight size={15} /></>)}
         </button>
       </form>
 
-      <p className="mt-8 text-center text-[.8125rem] text-[var(--text-muted)]">
-        Esqueceu a senha?{" "}
-        <a href="/login" className="font-semibold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--primary)]">Recuperar acesso</a>
-        {" · "}
-        <a href="/login" className="font-semibold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--primary)]">Rastreio e passaporte</a>
-      </p>
+      <AuthRodape
+        produto="gestao"
+        recuperar={<>Esqueceu a senha? <a href="/login" className={authLink}>Recuperar acesso</a></>}
+      />
     </>
   );
 }
@@ -87,7 +82,8 @@ function Formulario() {
 export default function GestaoEntrarPage() {
   return (
     <AuthShell
-      sidebarTitle="Agraas Gestão"
+      produto="Gestão"
+      sidebarSubtitle="Mini ERP da fazenda"
       sidebarMessage="A nota entra. Conta a pagar, estoque e custo por atividade saem prontos — e o mês chega organizado ao contador."
       sidebarBadges={["NF-e", "Contas a pagar", "Diesel", "Custo por atividade"]}
     >

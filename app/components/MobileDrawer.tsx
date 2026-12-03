@@ -1,13 +1,21 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import SidebarNav from "./SidebarNav";
 import { Menu, X } from "lucide-react";
 
 export default function MobileDrawer() {
   const [open, setOpen] = useState(false);
+  const [montado, setMontado] = useState(false);
   const pathname = usePathname();
+
+  // O botão mora no cabeçalho, que tem backdrop-blur: backdrop-filter vira o
+  // "containing block" de todo descendente position:fixed, e a gaveta ficava presa
+  // nos 80 px do cabeçalho (itens vazando transparentes sobre a página — visto em
+  // 390 px, 03/12/2026). Overlay e gaveta vão por portal direto no <body>.
+  useEffect(() => { setMontado(true); }, []);
 
   // Close on route change
   useEffect(() => {
@@ -30,6 +38,7 @@ export default function MobileDrawer() {
         <Menu size={20} />
       </button>
 
+      {montado && createPortal(<>
       {/* Overlay */}
       {open && (
         <div
@@ -40,15 +49,18 @@ export default function MobileDrawer() {
 
       {/* Drawer */}
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu do Agraas Rastreio"
+        aria-hidden={!open}
         className={`fixed inset-y-0 left-0 z-50 w-[85vw] max-w-[320px] transform bg-[linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-2)_100%)] text-white transition-transform duration-300 ease-in-out lg:hidden ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.28em] text-white/50">Plataforma</p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-[-0.05em] text-white">Agraas</h2>
-          </div>
+          <p className="text-xl font-semibold tracking-[-0.04em] text-white">
+            Agraas <span className="font-normal text-white/70">Rastreio</span>
+          </p>
           <button
             onClick={() => setOpen(false)}
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/8 text-white/70 transition hover:bg-white/15"
@@ -62,6 +74,7 @@ export default function MobileDrawer() {
           <SidebarNav />
         </div>
       </div>
+      </>, document.body)}
     </>
   );
 }

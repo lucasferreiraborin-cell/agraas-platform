@@ -96,7 +96,11 @@ export async function proxy(request: NextRequest) {
                    || pathname.startsWith("/em-breve")
                    // 03/12: página do produto Gestão e a porta "Entrar" (Gestão × Rastreio)
                    || pathname === "/gestao-rural"
-                   || pathname === "/entrar";
+                   || pathname === "/entrar"
+                   // 03/12 (tarde): página do Rastreio e guias de conteúdo
+                   || pathname === "/rastreio"
+                   || pathname === "/guias"
+                   || pathname.startsWith("/guias/");
   // "/" é landing pública — qualquer um acessa
   const isLanding = pathname === "/";
 

@@ -16,7 +16,7 @@ export default function PublicFooter() {
             Agraas
           </p>
           <p style={WHITE} className="mt-3 text-[.8125rem] leading-[1.75] opacity-80">
-            Infraestrutura digital do agronegócio brasileiro.
+            Gestão da fazenda e rastreio do rebanho, na mesma conta.
           </p>
         </div>
 
@@ -28,8 +28,14 @@ export default function PublicFooter() {
             <Link href="/gestao-rural" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
               Agraas Gestão
             </Link>
+            <Link href="/rastreio" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
+              Agraas Rastreio
+            </Link>
             <Link href="/marketplace" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
               Marketplace
+            </Link>
+            <Link href="/guias" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
+              Guias
             </Link>
             <Link href="/entrar" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
               Entrar

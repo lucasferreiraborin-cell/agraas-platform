@@ -6,7 +6,9 @@ import type { ReactNode } from "react";
 
 interface AuthShellProps {
   children: ReactNode;
-  sidebarTitle?: string;
+  /** Nome do produto depois de "Agraas" (ex.: "Gestão", "Rastreio"). Sem ele, só "Agraas". */
+  produto?: string;
+  sidebarSubtitle?: string;
   sidebarMessage: string;
   sidebarBadges?: string[];
   sidebarFooter?: ReactNode;
@@ -15,7 +17,8 @@ interface AuthShellProps {
 
 export default function AuthShell({
   children,
-  sidebarTitle = "Agraas",
+  produto,
+  sidebarSubtitle = "Gestão da fazenda e rastreio do rebanho",
   sidebarMessage,
   sidebarBadges,
   sidebarFooter,
@@ -48,12 +51,11 @@ export default function AuthShell({
 
         <div className="relative flex h-full flex-col px-12 py-16">
           <Link href="/" className="block">
-            <p className="text-[2rem] font-semibold tracking-[-0.06em] text-white">
-              {sidebarTitle}
+            <p className="text-[1.9rem] font-semibold leading-none tracking-[-0.06em] text-white">
+              Agraas
+              {produto && <span className="font-normal text-white/60"> {produto}</span>}
             </p>
-            <p className="mt-1 text-[.8125rem] text-white/50">
-              Plataforma do agro
-            </p>
+            <p className="mt-2 text-[.75rem] text-white/55">{sidebarSubtitle}</p>
           </Link>
 
           <div className="mt-16 flex-1">
@@ -75,7 +77,7 @@ export default function AuthShell({
                 {sidebarBadges.map((badge) => (
                   <span
                     key={badge}
-                    className="rounded-md border border-white/[.12] bg-white/[.06] px-3 py-1.5 font-mono text-[.6875rem] uppercase tracking-[.14em] text-white/70"
+                    className="rounded-md border border-white/[.12] bg-white/[.06] px-3 py-1.5 text-[.75rem] font-medium text-white/80"
                   >
                     {badge}
                   </span>
@@ -125,6 +127,7 @@ export default function AuthShell({
             className="text-[1.25rem] font-semibold tracking-[-0.05em] text-[var(--text-primary)]"
           >
             Agraas
+            {produto && <span className="font-normal text-[var(--text-muted)]"> {produto}</span>}
           </Link>
           {step && (
             <span className="font-mono text-[.6875rem] uppercase tracking-[.14em] text-[var(--text-muted)]">

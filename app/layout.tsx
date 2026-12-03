@@ -15,6 +15,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { getCurrentRole } from "@/lib/auth/getCurrentRole";
 import { RoleProvider } from "@/app/components/RoleContext";
 import { DESCRICAO_EMPRESA, SITE_URL, organizacaoJsonLd } from "@/lib/site/conteudo";
+import { MarcaProduto, PRODUTOS } from "./components/ui/MarcaProduto";
 
 // Domínio canônico (SITE_URL, em lib/site/conteudo). agraas-platform.vercel.app
 // (default da Vercel) fazia o Google mostrar "Vercel" como identidade do site —
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
     canonical: SITE_URL,
   },
   title: {
-    default: "Agraas — O agro do Brasil, auditável em tempo real.",
+    default: "Agraas — gestão da fazenda e rastreio do rebanho",
     template: "%s · Agraas",
   },
   // 03/12/2026: posicionamento de hoje (D-13, 23/11) — gestão da fazenda para
@@ -165,22 +166,13 @@ export default async function RootLayout({
        <RoleProvider value={roleInfo}>
         <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
           <div className="flex min-h-screen">
-            <aside className="hidden w-[320px] shrink-0 border-r border-white/10 bg-[linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-2)_100%)] text-white lg:flex lg:flex-col">
-              <div className="border-b border-white/10 px-7 py-8">
-                <div className="flex items-center justify-center">
-                  <div className="text-center">
-                    <p className="text-[11px] uppercase tracking-[0.32em] text-white/50">
-                      Plataforma
-                    </p>
-                    <h1 className="mt-3 text-[3rem] font-semibold leading-none tracking-[-0.07em] text-white">
-                      Agraas
-                    </h1>
-                    <p className="mt-3 text-xs tracking-wide text-white/55">
-                      Plataforma do agro
-                    </p>
-                  </div>
-                </div>
-              </div>
+            <aside className="sticky top-0 hidden h-screen w-[288px] shrink-0 flex-col overflow-y-auto bg-[linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-2)_100%)] text-white lg:flex">
+              {/* Mesma assinatura da barra do Agraas Gestão (MarcaProduto). */}
+              {isBuyer ? (
+                <MarcaProduto descricao="Portal do comprador" />
+              ) : (
+                <MarcaProduto produto={PRODUTOS.rastreio.nome} descricao={PRODUTOS.rastreio.descricao} />
+              )}
 
               {isBuyer ? <BuyerSidebarNav /> : <SidebarNav />}
             </aside>
@@ -190,15 +182,14 @@ export default async function RootLayout({
                 <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between px-6 lg:px-10">
                   <div className="flex items-center gap-3">
                     <MobileDrawer />
+                    {/* Mesmo formato do cabeçalho do Agraas Gestão: nome em cima, produto embaixo. */}
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--primary)]">
-                        Plataforma Agraas
+                      <p className="truncate text-[.95rem] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+                        {isBuyer ? "Agraas" : PRODUTOS.rastreio.completo}
                       </p>
-                      <h2 className="mt-1 truncate text-base font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
-                        {isBuyer
-                          ? "Digital infrastructure for the Brazilian food supply chain"
-                          : "Infraestrutura digital da pecuária bovina"}
-                      </h2>
+                      <p className="hidden text-[.72rem] text-[var(--text-muted)] sm:block">
+                        {isBuyer ? "Portal do comprador" : PRODUTOS.rastreio.descricao}
+                      </p>
                     </div>
                   </div>
 

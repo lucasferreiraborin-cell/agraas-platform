@@ -4,32 +4,18 @@ import Image from "next/image";
 import { createSupabaseServiceClient } from "@/lib/supabase-service";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import PublicShell from "@/app/components/ui/PublicShell";
-import ScoresSection from "@/app/components/landing/ScoresSection";
-import FSJBECaseSection from "@/app/components/landing/FSJBECaseSection";
-import OperationalSection from "@/app/components/landing/OperationalSection";
-import RegulatoryWindowSection from "@/app/components/landing/RegulatoryWindowSection";
-import HowItWorksSection from "@/app/components/landing/HowItWorksSection";
 import FAQSection from "@/app/components/landing/FAQSection";
-import { DESCRICAO_EMPRESA, FAQ_GERAL, faqJsonLd } from "@/lib/site/conteudo";
-import BrazilAgroSection from "@/app/components/landing/BrazilAgroSection";
 import {
-  FadeIn,
-  StaggerContainer,
-  StaggerItem,
-} from "@/app/components/ui/Motion";
-import { HalalBadgeSVG } from "@/app/components/HalalBadgeSVG";
-import { HALAL_ENABLED } from "@/lib/feature-flags";
-import {
-  Fingerprint,
-  BarChart2,
-  Receipt,
-  ShoppingBag,
-  MapPin,
-  ArrowRight,
-} from "lucide-react";
+  DESCRICAO_EMPRESA, EMPRESA, FAQ_GERAL, GESTAO, RASTREIO, faqJsonLd,
+} from "@/lib/site/conteudo";
+import { FadeIn, StaggerContainer, StaggerItem } from "@/app/components/ui/Motion";
+import { MapPin, ArrowRight } from "lucide-react";
 
-// 03/12/2026: título, descrição, hero e perguntas alinhados ao posicionamento de
-// hoje (D-13): Agraas Gestão (pecuária e agricultura) + Agraas Rastreio.
+// 03/12/2026: página inicial refeita na ordem Gestão (foco) → como começa →
+// Rastreio (ato 2) → marketplace (secundário) → perguntas → chamada final.
+// Só entra o que o produto faz hoje, lido de lib/site/conteudo.ts. Saíram: números de
+// mercado sem fonte, a seção "janela regulatória", o caso da fazenda piloto e as
+// promessas de RFID, app de campo e DRE automático.
 export const metadata: Metadata = {
   title: { absolute: "Agraas — gestão da fazenda e rastreio do rebanho, na mesma conta" },
   description: DESCRICAO_EMPRESA,
@@ -44,7 +30,6 @@ type ListingRow = {
   unit: string;
   location_city: string | null;
   location_state: string | null;
-  halal_certified: boolean;
   score_agraas: number | null;
 };
 
@@ -66,6 +51,7 @@ const fmt = (v: number) =>
 
 const IMG = {
   hero: "/images/lp/rebanho-nelore.png",
+  lavoura: "/images/lp/Maquina-agricola-colheita.jpg",
 };
 
 export const revalidate = 300;
@@ -74,51 +60,22 @@ async function fetchLandingData() {
   const db = createSupabaseServiceClient();
   const { data: listings } = await db
     .from("marketplace_listings")
-    .select("id, title, listing_type, price_per_unit, unit, location_city, location_state, halal_certified, score_agraas")
+    .select("id, title, listing_type, price_per_unit, unit, location_city, location_state, score_agraas")
     .eq("status", "ativo")
     .order("created_at", { ascending: false })
     .limit(3);
 
-  return {
-    mkItems: (listings ?? []) as ListingRow[],
-  };
+  return { mkItems: (listings ?? []) as ListingRow[] };
 }
 
-const CAPABILITIES = [
-  {
-    Icon: Fingerprint,
-    title: "Identidade e Rastreio",
-    p1: "Passaporte digital individual para cada animal e cada talhão. ID único vitalício, histórico completo, QR público verificável por qualquer comprador.",
-    p2: "Ancorado na Embrapa Doc 237 — cinco pilares que sustentam o passaporte e o valor do animal: produtivo, sanidade, reprodutivo, rastreabilidade e certificações.",
-  },
-  {
-    Icon: BarChart2,
-    title: "Score e Inteligência",
-    p1: "Algoritmo proprietário em cinco dimensões, recalculado em tempo real a cada evento. Pesos fixos, fórmula transparente, recálculo auditável.",
-    p2: "O mesmo número no passaporte público, no dashboard do produtor e no anúncio do marketplace. Uma linguagem só para a cadeia inteira.",
-    href: "#score",
-  },
-  {
-    Icon: Receipt,
-    title: "Fiscal e contábil integrado",
-    p1: "NF-e de entrada e saída lançada por áudio, PDF, XML, CSV ou digitação simples. Classificação contábil automática, partida dobrada, DRE mensal sem input manual.",
-    p2: "LCDPR, ativo biológico sob CPC 29 e regime tributário parametrizado por cliente. O contador recebe apuração pronta, não uma pilha de nota fiscal pra classificar.",
-  },
-  {
-    Icon: ShoppingBag,
-    title: "Marketplace Integrado",
-    p1: "O mercado livre do agro. Animais, safras, insumos, máquinas e serviços anunciados com score do vendedor e nota conciliada no fechamento.",
-    p2: "O único marketplace em que o histórico operacional do vendedor acompanha o anúncio. Qualidade comprovada antes do aperto de mão.",
-    href: "/marketplace",
-  },
-];
+const FOCO_BRANCO = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const FOCO_VERDE = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
 
 export default async function LandingPage() {
   const { mkItems } = await fetchLandingData();
 
   // Usuário logado já tem o chrome autenticado (sidebar) do layout raiz —
-  // PublicShell por cima duplicava cabeçalho/rodapé público (mesmo bug
-  // achado e corrigido em /marketplace nesta sessão, 09/11/2026).
+  // PublicShell por cima duplicava cabeçalho/rodapé público.
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -131,7 +88,7 @@ export default async function LandingPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQ_GERAL)) }}
       />
 
-      {/* ═══ [2] HERO — headline + CTAs + Nelore close ═══════════════════ */}
+      {/* ═══ [1] HERO — Gestão + Rastreio ════════════════════════════════════ */}
       <section className="relative isolate overflow-hidden">
         <Image
           src={IMG.hero}
@@ -142,283 +99,279 @@ export default async function LandingPage() {
           quality={85}
           className="absolute inset-0 -z-10 object-cover"
         />
+        {/* Contraste do texto sobre a foto: véu uniforme no celular (o texto ocupa a
+            largura toda) e gradiente da esquerda para a direita no computador. */}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[rgba(15,53,23,.82)] sm:hidden" />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 hidden sm:block"
+          style={{
+            background:
+              "linear-gradient(100deg, rgba(15,53,23,.92) 0%, rgba(15,53,23,.82) 50%, rgba(15,53,23,.5) 100%)",
+          }}
+        />
 
         <div className="relative mx-auto max-w-[1100px] px-6 pt-20 pb-24 lg:px-10 lg:pt-28 lg:pb-32">
           <FadeIn>
-            <p
-              className="text-[.75rem] font-semibold uppercase tracking-[.22em] text-white/80"
-              style={{ textShadow: "0 2px 16px rgba(15,53,23,.7)" }}
-            >
-              Infraestrutura do agro brasileiro
+            <p className="text-[.75rem] font-semibold uppercase tracking-[.22em] text-white/80">
+              {GESTAO.nome} · {RASTREIO.nome}
             </p>
           </FadeIn>
 
           <FadeIn delay={0.1}>
-            <h1
-              className="mt-6 max-w-[860px] text-[clamp(2.4rem,5.8vw,4.6rem)] font-medium leading-[1] tracking-[-.035em] text-white [text-wrap:balance]"
-              style={{ textShadow: "0 2px 24px rgba(15,53,23,.55)" }}
-            >
+            <h1 className="mt-6 max-w-[860px] text-[clamp(2.2rem,5.8vw,4.6rem)] font-medium leading-[1.02] tracking-[-.035em] text-white [text-wrap:balance]">
               A gestão da fazenda e o rastreio do rebanho — numa conta só.
             </h1>
           </FadeIn>
 
           <FadeIn delay={0.25}>
-            <p
-              className="mt-7 max-w-[620px] text-[1.0625rem] leading-[1.75] text-white"
-              style={{ textShadow: "0 2px 16px rgba(15,53,23,.7)" }}
-            >
-              Nota fiscal, estoque, diesel, contas e resultado por atividade no Agraas Gestão; o passaporte de cada animal no Agraas Rastreio. Para pecuária e agricultura — do lançamento da nota ao destino do animal.
+            <p className="mt-7 max-w-[620px] text-[1.125rem] leading-[1.7] text-white">
+              Nota fiscal, estoque, diesel, contas e resultado por atividade no {GESTAO.nome}; o passaporte de cada animal no {RASTREIO.nome}. Para pecuária e agricultura.
             </p>
           </FadeIn>
 
           <FadeIn delay={0.4}>
-            <div className="mt-10 flex flex-wrap items-center gap-4">
+            <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
-                href="/cadastro"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-7 py-[14px] text-[.9375rem] font-semibold text-white shadow-[0_10px_30px_rgba(46,139,62,.25)] transition-all hover:bg-[var(--primary-hover)] hover:shadow-[0_14px_40px_rgba(46,139,62,.35)]"
+                href={GESTAO.caminho}
+                className={`group inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-7 py-[14px] text-[.9375rem] font-semibold text-white transition-colors hover:bg-[var(--primary-hover)] ${FOCO_BRANCO}`}
               >
-                Começar gratuitamente
-                <ArrowRight size={15} />
+                Conhecer o {GESTAO.nome}
+                <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
-                href="/gestao-rural"
-                className="rounded-xl border-2 border-white bg-transparent px-7 py-[14px] text-[.9375rem] font-semibold text-white transition-colors duration-200 hover:bg-white/10"
+                href={RASTREIO.caminho}
+                className={`inline-flex items-center justify-center rounded-xl border-2 border-white px-7 py-[12px] text-[.9375rem] font-semibold text-white transition-colors hover:bg-white/10 ${FOCO_BRANCO}`}
               >
-                Conhecer o Agraas Gestão
+                Conhecer o {RASTREIO.nome}
               </Link>
             </div>
+            <p className="mt-6 text-[.875rem] text-white/80">
+              Já tem conta?{" "}
+              <Link href="/entrar" className={`font-semibold text-white underline underline-offset-4 ${FOCO_BRANCO}`}>
+                Entrar
+              </Link>
+            </p>
           </FadeIn>
         </div>
       </section>
 
-      {/* ═══ [3] COMO FUNCIONA ═════════════════════════════════════════════ */}
-      <HowItWorksSection />
-
-      {/* ═══ [4] SCORE AGRAAS — única ocorrência de score na LP ═══════════ */}
-      <div id="score">
-        <ScoresSection />
-      </div>
-
-      {/* ═══ [5] CAPABILITIES — narrativa 2x2 ═════════════════════════════ */}
-      <section className="bg-white">
-        <div className="mx-auto max-w-[1200px] px-6 py-24 lg:px-10 lg:py-28">
-          <div className="max-w-[820px]">
+      {/* ═══ [2] O QUE O GESTÃO RESOLVE ══════════════════════════════════════ */}
+      <section className="bg-white" aria-labelledby="gestao">
+        <div className="mx-auto max-w-[1200px] px-6 py-20 lg:px-10 lg:py-28">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
             <FadeIn>
-              <h2 className="text-[clamp(1.8rem,3.5vw,2.6rem)] font-medium leading-[1.1] tracking-[-.02em] text-[var(--text-primary)]">
-                Uma plataforma. A cadeia inteira do agro.
+              <p className="text-[.8125rem] font-semibold text-[var(--primary)]">{GESTAO.nome}</p>
+              <h2 id="gestao" className="mt-3 max-w-[640px] text-[clamp(1.8rem,3.6vw,2.7rem)] font-medium leading-[1.1] tracking-[-.02em] text-[var(--text-primary)] [text-wrap:balance]">
+                Da nota fiscal ao resultado de cada atividade.
               </h2>
-            </FadeIn>
-            <FadeIn delay={0.12}>
-              <p className="mt-5 max-w-[720px] text-[1rem] leading-[1.8] text-[var(--text-secondary)]">
-                Cada módulo foi construído para conversar com os outros. Uma aplicação sanitária debita estoque, gera custo no animal, alimenta o score e aparece no relatório do contador — sem digitar duas vezes.
+              <p className="mt-5 max-w-[600px] text-[1rem] leading-[1.8] text-[var(--text-secondary)]">
+                {GESTAO.resumo} Cada lançamento entra uma vez e aparece onde precisa: no estoque, nas contas, no custo do lote ou do talhão e no fechamento do mês.
               </p>
+            </FadeIn>
+            <FadeIn delay={0.1}>
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[var(--surface-soft)]">
+                <Image
+                  src={IMG.lavoura}
+                  alt="Colheitadeira trabalhando na lavoura"
+                  fill
+                  sizes="(min-width: 1024px) 480px, 100vw"
+                  className="object-cover"
+                />
+              </div>
             </FadeIn>
           </div>
 
-          <StaggerContainer
-            className="mt-14 grid gap-6 md:grid-cols-2"
-            staggerChildren={0.08}
-          >
-            {CAPABILITIES.map((c) => {
-              const inner = (
-                <>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--primary-soft)]">
-                    <c.Icon size={22} className="text-[var(--primary)]" />
-                  </div>
-                  <h3 className="mt-6 text-[1.125rem] font-semibold tracking-[-.01em] text-[var(--text-primary)]">
-                    {c.title}
-                  </h3>
-                  <p className="mt-3 text-[.9375rem] leading-[1.75] text-[var(--text-muted)]">
-                    {c.p1}
-                  </p>
-                  <p className="mt-3 text-[.9375rem] leading-[1.75] text-[var(--text-muted)]">
-                    {c.p2}
-                  </p>
-                </>
-              );
-              const cls =
-                "group relative h-full rounded-2xl border border-[var(--border)] border-l-4 border-l-[var(--primary)] bg-white p-8 shadow-[var(--shadow-soft)] transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]";
-              return (
-                <StaggerItem key={c.title}>
-                  {c.href ? (
-                    <Link href={c.href} className={`block ${cls}`}>
-                      {inner}
-                    </Link>
-                  ) : (
-                    <div className={cls}>{inner}</div>
-                  )}
-                </StaggerItem>
-              );
-            })}
+          <StaggerContainer className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" staggerChildren={0.06}>
+            {GESTAO.recursos.map((r, i) => (
+              <StaggerItem key={r.titulo}>
+                <article className="h-full rounded-2xl border border-[var(--border)] bg-white p-7 transition-colors hover:border-[var(--border-strong)]">
+                  <p className="text-[.75rem] font-semibold tabular-nums text-[var(--primary)]">{String(i + 1).padStart(2, "0")}</p>
+                  <h3 className="mt-3 text-[1.0625rem] font-semibold leading-[1.35] text-[var(--text-primary)]">{r.titulo}</h3>
+                  <p className="mt-3 text-[.9375rem] leading-[1.7] text-[var(--text-secondary)]">{r.texto}</p>
+                </article>
+              </StaggerItem>
+            ))}
           </StaggerContainer>
+
+          <FadeIn delay={0.1}>
+            <Link
+              href={GESTAO.caminho}
+              className={`group mt-10 inline-flex items-center gap-2 text-[.9375rem] font-semibold text-[var(--primary)] underline-offset-4 hover:underline ${FOCO_VERDE}`}
+            >
+              Ver tudo o que o {GESTAO.nome} faz
+              <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </FadeIn>
         </div>
       </section>
 
-      {/* ═══ [7] BRASIL LÍDER MUNDIAL DO AGRO ══════════════════════════════ */}
-      <BrazilAgroSection />
-
-      {/* ═══ [8] FINANCEIRO / FISCAL / ESTOQUE ═════════════════════════════ */}
-      <OperationalSection />
-
-      {/* ═══ [8.5] JANELA REGULATÓRIA 2026 — "por que agora" ═══════════════ */}
-      <RegulatoryWindowSection />
-
-      {/* ═══ [9] MARKETPLACE PREVIEW ═══════════════════════════════════════ */}
-      <section className="bg-[var(--bg)]">
-        <div className="mx-auto max-w-[1200px] px-6 py-24 lg:px-10 lg:py-28">
+      {/* ═══ [3] COMO COMEÇA ═════════════════════════════════════════════════ */}
+      <section className="bg-[var(--surface-soft)]" aria-labelledby="como-comeca">
+        <div className="mx-auto max-w-[1200px] px-6 py-20 lg:px-10 lg:py-24">
           <FadeIn>
-            <div className="max-w-[820px]">
-              <h2 className="text-[clamp(1.8rem,3.5vw,2.6rem)] font-medium leading-[1.08] tracking-[-.02em] text-[var(--text-primary)] [text-wrap:balance]">
-                O marketplace do agronegócio brasileiro.
+            <h2 id="como-comeca" className="max-w-[720px] text-[clamp(1.7rem,3.2vw,2.4rem)] font-medium leading-[1.12] tracking-[-.02em] text-[var(--text-primary)]">
+              Quatro passos para a fazenda estar montada.
+            </h2>
+            <p className="mt-4 max-w-[620px] text-[1rem] leading-[1.75] text-[var(--text-secondary)]">
+              A configuração é guiada. O rebanho que já está em planilha pode vir de lá, com prévia e conferência antes de gravar.
+            </p>
+          </FadeIn>
+          <ol className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {GESTAO.passos.map((p, i) => (
+              <li key={p.titulo} className="rounded-2xl border border-[var(--border)] bg-white p-6">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[.875rem] font-semibold text-[var(--primary-hover)]">
+                  {i + 1}
+                </span>
+                <h3 className="mt-4 text-[1rem] font-semibold text-[var(--text-primary)]">{p.titulo}</h3>
+                <p className="mt-2 text-[.9rem] leading-[1.65] text-[var(--text-secondary)]">{p.texto}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ═══ [4] RASTREIO — ATO 2 ════════════════════════════════════════════ */}
+      <section style={{ backgroundColor: "var(--sidebar-2)" }} aria-labelledby="rastreio">
+        <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-12 px-6 py-20 lg:grid-cols-[1fr_1.2fr] lg:px-10 lg:py-24">
+          <FadeIn>
+            <p className="text-[.8125rem] font-semibold text-white/65">{RASTREIO.nome}</p>
+            <h2 id="rastreio" className="mt-3 text-[clamp(1.7rem,3.2vw,2.4rem)] font-medium leading-[1.12] tracking-[-.02em] text-white [text-wrap:balance]">
+              Depois da gestão, cada animal com o seu passaporte.
+            </h2>
+            <p className="mt-5 max-w-[460px] text-[1rem] leading-[1.75] text-white/80">{RASTREIO.resumo}</p>
+            <Link
+              href={RASTREIO.caminho}
+              className={`group mt-8 inline-flex items-center gap-2 text-[.9375rem] font-semibold text-white underline-offset-4 hover:underline ${FOCO_BRANCO}`}
+            >
+              Conhecer o {RASTREIO.nome}
+              <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </FadeIn>
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {RASTREIO.recursos.map((r) => (
+              <li key={r.titulo} className="rounded-2xl border border-white/10 bg-white/[.04] p-6">
+                <h3 className="text-[1rem] font-semibold text-white">{r.titulo}</h3>
+                <p className="mt-2 text-[.9rem] leading-[1.65] text-white/75">{r.texto}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ═══ [5] MARKETPLACE — SECUNDÁRIO ════════════════════════════════════ */}
+      <section className="bg-[var(--bg)]" aria-labelledby="marketplace">
+        <div className="mx-auto max-w-[1200px] px-6 py-20 lg:px-10 lg:py-24">
+          <FadeIn>
+            <div className="max-w-[760px]">
+              <h2 id="marketplace" className="text-[clamp(1.6rem,3vw,2.2rem)] font-medium leading-[1.12] tracking-[-.02em] text-[var(--text-primary)] [text-wrap:balance]">
+                Marketplace: anunciar e encontrar o que o agro negocia.
               </h2>
-              <p className="mt-5 max-w-[680px] text-[1rem] leading-[1.8] text-[var(--text-secondary)]">
-                Animais, safras, insumos, máquinas e serviços — cada anúncio com score do vendedor, histórico operacional e nota conciliada no fechamento.
+              <p className="mt-4 max-w-[640px] text-[1rem] leading-[1.8] text-[var(--text-secondary)]">
+                Animais, safras, insumos, máquinas e equipamentos. A consulta aos anúncios é aberta e a negociação acontece entre comprador e vendedor.
               </p>
             </div>
           </FadeIn>
 
-          {/* Grid 1×3 (3 cards fixos) */}
-          <StaggerContainer
-            className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-            staggerChildren={0.05}
-          >
-            {Array.from({ length: 3 }).map((_, i) => {
-              const l = mkItems[i];
-              if (l) {
-                return (
-                  <StaggerItem key={l.id}>
-                    <Link
-                      href={`/marketplace/${l.id}`}
-                      className="group flex h-full flex-col rounded-2xl border border-[var(--border)] bg-white p-6 shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:border-[var(--primary)]/30 hover:shadow-[var(--shadow-card)]"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1 text-[.6875rem] font-semibold uppercase tracking-[.06em] text-[var(--text-secondary)]">
-                          {TYPE_LABEL[l.listing_type] ?? l.listing_type}
+          {mkItems.length > 0 && (
+            <StaggerContainer className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" staggerChildren={0.05}>
+              {mkItems.map((l) => (
+                <StaggerItem key={l.id}>
+                  <Link
+                    href={`/marketplace/${l.id}`}
+                    className={`group flex h-full flex-col rounded-2xl border border-[var(--border)] bg-white p-6 transition-colors hover:border-[var(--border-strong)] ${FOCO_VERDE}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1 text-[.6875rem] font-semibold uppercase tracking-[.06em] text-[var(--text-secondary)]">
+                        {TYPE_LABEL[l.listing_type] ?? l.listing_type}
+                      </span>
+                      {l.score_agraas != null && (
+                        <span className="rounded-md bg-[var(--primary-soft)] px-2 py-0.5 text-[.6875rem] font-bold text-[var(--primary-hover)]">
+                          Score {l.score_agraas}
                         </span>
-                        <div className="flex items-center gap-2">
-                          {HALAL_ENABLED && l.halal_certified && <HalalBadgeSVG size={22} />}
-                          {l.score_agraas != null && (
-                            <span className="rounded-md bg-[var(--primary-soft)] px-2 py-0.5 text-[.6875rem] font-bold text-[var(--primary)]">
-                              Score {l.score_agraas}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <h4 className="mt-4 line-clamp-2 text-[.9375rem] font-semibold leading-snug text-[var(--text-primary)] transition-colors group-hover:text-[var(--primary)]">
-                        {l.title}
-                      </h4>
-                      <p className="mt-3 text-[1.25rem] font-semibold text-[var(--primary)]">
-                        {fmt(l.price_per_unit)}
-                        <span className="ml-1 text-[.75rem] font-normal text-[var(--text-muted)]">
-                          /{l.unit}
-                        </span>
-                      </p>
-                      {l.location_city && (
-                        <div className="mt-auto pt-3 flex items-center gap-1.5 text-[.75rem] text-[var(--text-muted)]">
-                          <MapPin size={11} />
-                          {l.location_city}-{l.location_state}
-                        </div>
                       )}
-                    </Link>
-                  </StaggerItem>
-                );
-              }
-              return (
-                <StaggerItem key={`placeholder-${i}`}>
-                  <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-white/60 p-6 text-center">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--surface-soft)]">
-                      <ShoppingBag size={18} className="text-[var(--text-muted)]" />
                     </div>
-                    <span className="mt-4 rounded-full border border-[var(--primary)]/25 bg-[var(--primary-soft)] px-3 py-0.5 text-[.6875rem] font-semibold text-[var(--primary)]">
-                      Em breve
-                    </span>
-                    <p className="mt-3 text-[.8125rem] leading-[1.55] text-[var(--text-muted)]">
-                      Novo anúncio sendo preparado por um vendedor verificado.
+                    <h3 className="mt-4 line-clamp-2 text-[.9375rem] font-semibold leading-snug text-[var(--text-primary)] transition-colors group-hover:text-[var(--primary)]">
+                      {l.title}
+                    </h3>
+                    <p className="mt-3 text-[1.25rem] font-semibold text-[var(--primary)]">
+                      {fmt(l.price_per_unit)}
+                      <span className="ml-1 text-[.75rem] font-normal text-[var(--text-muted)]">/{l.unit}</span>
                     </p>
-                  </div>
+                    {l.location_city && (
+                      <div className="mt-auto flex items-center gap-1.5 pt-3 text-[.75rem] text-[var(--text-muted)]">
+                        <MapPin size={11} aria-hidden />
+                        {l.location_city}-{l.location_state}
+                      </div>
+                    )}
+                  </Link>
                 </StaggerItem>
-              );
-            })}
-          </StaggerContainer>
+              ))}
+            </StaggerContainer>
+          )}
 
-          <FadeIn delay={0.3}>
-            <div className="mt-12 flex justify-center">
-              <Link
-                href="/marketplace"
-                className="group inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-7 py-3.5 text-[.9375rem] font-semibold text-white shadow-[0_10px_30px_rgba(46,139,62,.25)] transition-all hover:bg-[var(--primary-hover)] hover:shadow-[0_14px_40px_rgba(46,139,62,.35)]"
-              >
-                Ver todos os anúncios
-                <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </div>
+          <FadeIn delay={0.1}>
+            <Link
+              href="/marketplace"
+              className={`group mt-10 inline-flex items-center gap-2 text-[.9375rem] font-semibold text-[var(--primary)] underline-offset-4 hover:underline ${FOCO_VERDE}`}
+            >
+              Ver os anúncios
+              <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
           </FadeIn>
         </div>
       </section>
 
-      {/* ═══ [10] FSJBE ════════════════════════════════════════════════════ */}
-      <FSJBECaseSection />
-
-      {/* ═══ [11] FAQ ══════════════════════════════════════════════════════ */}
+      {/* ═══ [6] PERGUNTAS ═══════════════════════════════════════════════════ */}
       <FAQSection />
 
-      {/* ═══ [12] CTA FINAL ═══════════════════════════════════════════════ */}
-      <section className="relative isolate overflow-hidden">
-        <div
-          className="absolute inset-0 -z-10"
-          style={{
-            background:
-              "linear-gradient(135deg, #1E5E26 0%, #0f3517 100%)",
-          }}
-        />
-
-        <div className="mx-auto max-w-[960px] px-6 py-28 lg:py-36">
+      {/* ═══ [7] CHAMADA FINAL ═══════════════════════════════════════════════ */}
+      <section className="relative isolate overflow-hidden" style={{ backgroundColor: "var(--sidebar-2)" }}>
+        <div className="mx-auto max-w-[960px] px-6 py-24 lg:py-32">
           <FadeIn>
-            <h2 className="max-w-[760px] text-[clamp(2.2rem,5vw,3.6rem)] font-medium leading-[1.05] tracking-[-.035em] text-white [text-wrap:balance]">
-              A camada de confiança do agro brasileiro começa aqui.
+            <h2 className="max-w-[760px] text-[clamp(2rem,4.6vw,3.4rem)] font-medium leading-[1.05] tracking-[-.03em] text-white [text-wrap:balance]">
+              Comece pela nota fiscal. O resto da fazenda se organiza.
             </h2>
-            <p className="mt-6 max-w-[520px] text-[1.0625rem] leading-[1.75] text-white/75">
-              Dois caminhos, o mesmo destino: profissionalizar a infraestrutura digital do agro nacional.
+            <p className="mt-6 max-w-[540px] text-[1.0625rem] leading-[1.75] text-white/80">
+              Uma conta serve para o {GESTAO.nome} e para o {RASTREIO.nome}.
             </p>
           </FadeIn>
 
-          <div className="mt-14 grid gap-5 md:grid-cols-2">
-            <FadeIn delay={0.12}>
-              <div className="flex h-full flex-col rounded-2xl border border-white/15 bg-white/[.04] p-8 backdrop-blur-sm">
-                <p className="text-[.6875rem] font-semibold uppercase tracking-[.18em] text-white/55">
-                  Produtor rural
+          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+            <FadeIn delay={0.1}>
+              <div className="flex h-full flex-col rounded-2xl border border-white/15 bg-white/[.04] p-8">
+                <p className="text-[.8125rem] font-semibold text-white/65">Produtor rural</p>
+                <h3 className="mt-3 text-[1.25rem] font-semibold leading-[1.3] text-white">Monte a sua fazenda.</h3>
+                <p className="mt-3 text-[.9375rem] leading-[1.7] text-white/75">
+                  Crie a conta e entre no produto que você precisa agora.
                 </p>
-                <h3 className="mt-4 text-[1.25rem] font-semibold leading-[1.3] text-white">
-                  Comece a operar com rastreio.
-                </h3>
-                <p className="mt-3 text-[.9375rem] leading-[1.75] text-white/65">
-                  Cadastro gratuito. Onboarding assistido para operações médias e grandes.
-                </p>
-                <Link
-                  href="/cadastro"
-                  className="group mt-6 inline-flex w-fit items-center gap-2 rounded-xl bg-[var(--primary)] px-6 py-3 text-[.9375rem] font-semibold text-white shadow-[0_10px_30px_rgba(46,139,62,.3)] transition-all hover:bg-[var(--primary-hover)] hover:shadow-[0_14px_40px_rgba(46,139,62,.45)]"
-                >
-                  Criar conta
-                  <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
-                </Link>
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <Link
+                    href="/cadastro"
+                    className={`group inline-flex w-fit items-center gap-2 rounded-xl bg-[var(--primary)] px-6 py-3 text-[.9375rem] font-semibold text-white transition-colors hover:bg-[var(--primary-hover)] ${FOCO_BRANCO}`}
+                  >
+                    Criar conta
+                    <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                  <Link href="/entrar" className={`text-[.9375rem] font-semibold text-white underline underline-offset-4 ${FOCO_BRANCO}`}>
+                    Já tenho conta
+                  </Link>
+                </div>
               </div>
             </FadeIn>
 
-            <FadeIn delay={0.22}>
-              <div className="flex h-full flex-col rounded-2xl border border-white/15 bg-white/[.04] p-8 backdrop-blur-sm">
-                <p className="text-[.6875rem] font-semibold uppercase tracking-[.18em] text-white/55">
-                  Investidor, parceiro institucional ou financeiro
-                </p>
-                <h3 className="mt-4 text-[1.25rem] font-semibold leading-[1.3] text-white">
-                  Conversa direta com a fundação.
-                </h3>
-                <p className="mt-3 text-[.9375rem] leading-[1.75] text-white/65">
-                  Captação pré-seed, integrações com frigorífico, parceria com escritório contábil ou avaliação de carteira de crédito agro.
+            <FadeIn delay={0.2}>
+              <div className="flex h-full flex-col rounded-2xl border border-white/15 bg-white/[.04] p-8">
+                <p className="text-[.8125rem] font-semibold text-white/65">Contadores, parceiros e investidores</p>
+                <h3 className="mt-3 text-[1.25rem] font-semibold leading-[1.3] text-white">Conversa direta com a equipe.</h3>
+                <p className="mt-3 text-[.9375rem] leading-[1.7] text-white/75">
+                  Escritório contábil, cooperativa, instituição financeira ou investidor: fale com a gente.
                 </p>
                 <a
-                  href="mailto:contato@agraas.com.br?subject=Conversa%20institucional%20—%20Agraas"
-                  className="mt-6 inline-flex w-fit items-center gap-2 rounded-xl border-2 border-white bg-transparent px-6 py-3 text-[.9375rem] font-semibold text-white transition-colors duration-200 hover:bg-white/10"
+                  href={`mailto:${EMPRESA.email}?subject=${encodeURIComponent("Conversa institucional — Agraas")}`}
+                  className={`mt-6 inline-flex w-fit items-center rounded-xl border-2 border-white px-6 py-[10px] text-[.9375rem] font-semibold text-white transition-colors hover:bg-white/10 ${FOCO_BRANCO}`}
                 >
-                  Falar com a fundação
+                  Falar com a equipe
                 </a>
               </div>
             </FadeIn>

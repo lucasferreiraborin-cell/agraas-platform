@@ -23,7 +23,7 @@ const OPCOES = [
     destaque: true,
   },
   {
-    href: RASTREIO.caminho,
+    href: RASTREIO.entrar,
     nome: RASTREIO.nome,
     texto: "Passaporte, pesagens, sanidade e Score de cada animal.",
     destaque: false,
@@ -43,12 +43,12 @@ export default async function EntrarPage() {
         <p className="mt-3 text-[1rem] leading-[1.7] text-[var(--text-secondary)]">
           A conta é a mesma nos dois — escolha por onde começar.
         </p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {OPCOES.map((o) => (
             <a
               key={o.href}
               // <a> e não <Link>: o Gestão tem layout raiz próprio (navegação completa).
-              href={user && o.href === GESTAO.entrar ? "/gestao" : user && o.href === RASTREIO.caminho ? "/painel" : o.href}
+              href={user && o.href === GESTAO.entrar ? "/gestao" : user && o.href === RASTREIO.entrar ? "/painel" : o.href}
               className={`group flex flex-col justify-between rounded-2xl border p-7 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${
                 o.destaque
                   ? "border-[var(--primary)] bg-[var(--primary-soft)] hover:bg-[var(--primary-soft)]/70"

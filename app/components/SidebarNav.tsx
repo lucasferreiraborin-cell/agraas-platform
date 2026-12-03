@@ -38,6 +38,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { TrocarProduto } from "@/app/components/ui/MarcaProduto";
 
 type NavItem = {
   href: string;
@@ -151,17 +152,8 @@ export default function SidebarNav() {
 
   return (
     <nav className="flex-1 overflow-y-auto px-4 py-5">
-      {/* ── Agraas Gestão (mini ERP) — outro portal, outro layout raiz: <a>, não Link ── */}
-      <a
-        href="/gestao"
-        className="mb-4 flex items-center justify-between rounded-2xl border border-white/15 bg-white/[0.08] px-3.5 py-3 text-white transition hover:bg-white/[0.14]"
-      >
-        <span className="flex flex-col">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">Mini ERP do agro</span>
-          <span className="text-[15px] font-semibold tracking-[-0.02em]">Agraas Gestão</span>
-        </span>
-        <ArrowUpRight size={16} className="text-white/70" aria-hidden />
-      </a>
+      {/* ── Atalho para o Agraas Gestão: mesmo formato e lugar da barra do Gestão ── */}
+      <TrocarProduto para="gestao" />
 
       {/* ── PINNED (sempre visível, 7 itens) ────────────────────────────── */}
       <div className="space-y-0.5">
@@ -245,25 +237,16 @@ function NavLink({
   return (
     <Link
       href={item.href}
-      className={`group flex items-center gap-3 rounded-2xl px-3 py-3 text-[15px] font-medium transition duration-200 ${
+      aria-current={active ? "page" : undefined}
+      // Mesma escala dos itens principais do Agraas Gestão (ícone 18, texto .9rem).
+      className={`group flex items-center gap-3 rounded-2xl px-3.5 py-3 text-[.9rem] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
         active
-          ? "bg-white/16 text-white"
-          : "text-white/75 hover:bg-white/10 hover:text-white"
+          ? "bg-white/15 font-semibold text-white"
+          : "text-white/80 hover:bg-white/10 hover:text-white"
       }`}
     >
-      <span
-        className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition duration-200 ${
-          active
-            ? "border-white/22 bg-white/20 text-white ring-1 ring-white/14"
-            : "border-white/8 bg-white/7 text-white/80 group-hover:bg-white/12 group-hover:text-white"
-        }`}
-      >
-        <Icon size={16} />
-      </span>
-      <span>{item.label}</span>
-      {active && (
-        <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[var(--sidebar-accent)] shadow-[0_0_6px_rgba(61,165,76,0.9)]" />
-      )}
+      <Icon size={18} strokeWidth={active ? 2.2 : 1.8} className="shrink-0" aria-hidden />
+      <span className="truncate">{item.label}</span>
     </Link>
   );
 }
