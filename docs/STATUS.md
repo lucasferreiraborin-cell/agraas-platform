@@ -3,11 +3,28 @@
 > **Página viva.** Responde "onde estamos?" sem você precisar perguntar.
 > Atualizada ao fim de cada bloco de trabalho, antes do commit.
 >
-> **Última atualização:** 01/12/2026 · Estoque, Importador e correção do score **ativos em produção** (176, 181, 182, 171, 179 aplicadas por ordem do Lucas; texto conferido por md5) e testados pelo site · 8 telas da plataforma antiga rodavam sem login (pesagem, aplicações, lotes, estoque antigo, custos) → corrigidas · filtro de animal ativo aceita "Ativo" e "active" · em andamento: limpeza das cópias da FSJBE (D-11, ordem dada) e Financeiro gerencial (183, só código) · aguardando ordem: segurança (169), aplicação sem lote (170), trava de duplicidade (180)
+> **Última atualização:** 03/12/2026 · deploy sem X vermelho (esteira duplicada do GitHub removida — falhava em todo push desde 18/05) · senha da demo trocada a pedido do Lucas · em andamento: Financeiro 2.0 (agente), GEO e site · fila: fazenda simulada → site + marca única → análise dos prints → mapa da fazenda
 
 
 
 ---
+
+## 03/12/2026 — deploy, acesso e GEO
+
+- **"O deploy não roda liso" — causa achada e corrigida.** Havia duas esteiras de deploy: a
+  integração Git da Vercel (publica todo push em main, sempre funcionou) e um job "Deploy to
+  Vercel" no GitHub Actions que exigia o secret `VERCEL_TOKEN`, nunca cadastrado. O job quebrava no
+  primeiro passo — **as últimas 200 execuções falharam ou foram canceladas, desde 18/05/2026** —
+  e cada commit aparecia com X vermelho e e-mail de falha, embora o site estivesse no ar. O job
+  saiu do `ci.yml` (comentário explica como fazer se um dia o deploy tiver de esperar o CI:
+  desligar a integração para main e recriar o job, nunca os dois).
+- **Senha da conta demo** trocada para a pedida pelo Lucas; login testado em `/gestao/entrar` e
+  `/login`.
+- **Segurança, achado lateral:** um token da Supabase foi commitado em 26/03/2026
+  (`.claude/settings.local.json`, removido do rastreio em 17/05) e segue no histórico do repositório
+  público — **testado: já não autoriza (revogado)**. Nada a fazer além do registro.
+- **Ruído conhecido no painel:** `/api/insights/produtor` responde 500 enquanto o crédito da API da
+  Anthropic estiver zerado (ação do Lucas: recarregar).
 
 ## 01/12/2026 — ativação em produção
 

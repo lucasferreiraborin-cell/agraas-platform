@@ -80,36 +80,10 @@ jobs:
           SUPABASE_DB_URL_SERVICE: ${{ secrets.SUPABASE_DB_URL_SERVICE }}
         run: bash supabase/tests/run-all.sh
 
-  deploy:
-    name: Deploy to Vercel
-    runs-on: ubuntu-latest
-    needs: ci
-    # Only deploy on pushes to main (not on PRs)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    env:
-      # IDs publicos do projeto (de .vercel/project.json). O unico segredo
-      # necessario e VERCEL_TOKEN, configurado em Settings > Secrets > Actions.
-      VERCEL_ORG_ID: team_Ma43Bsja5lsfxCmpolaWanXq
-      VERCEL_PROJECT_ID: prj_gHHWszTrPJL9PtqiHM7bryyJjjA4
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
-
-      - name: Pull Vercel environment
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-
-      - name: Build project artifacts
-        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
-
-      - name: Deploy to Vercel
-        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+  # Deploy: NÃO há job de deploy aqui. Quem publica é a integração Git da própria
+  # Vercel (cada push em main vira deploy de produção). O job "Deploy to Vercel"
+  # que existia aqui exigia o secret VERCEL_TOKEN, nunca cadastrado no GitHub, e
+  # falhou em todo push de 18/05 a 02/12/2026 (X vermelho e e-mail de falha em todo
+  # commit, embora o site publicasse normalmente). Se um dia o deploy tiver de
+  # esperar o CI, o caminho é desligar a integração Git para main e recriar o job
+  # com o secret cadastrado — nunca os dois ao mesmo tempo (deploy em dobro).
