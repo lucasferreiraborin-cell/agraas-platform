@@ -4,45 +4,10 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { FadeIn } from "@/app/components/ui/Motion";
-
-const FAQ = [
-  {
-    q: "A Agraas substitui meu ERP agrícola ou complementa?",
-    a: "Substitui. Cobre rastreabilidade, operacional, financeiro, fiscal e estoque numa camada só. Quem migra reduz de 3-4 softwares para 1.",
-  },
-  {
-    q: "A Agraas resolve a obrigatoriedade da NFP-e e as mudanças fiscais de 2026?",
-    a: "Sim. A leitura e classificação de NF-e já rodam na plataforma, com classificação contábil automática, LCDPR e regime tributário parametrizado (incluindo FUNRURAL por tipo de produtor). A emissão continua onde está hoje — a Agraas lê o XML autorizado e transforma em custo por animal.",
-  },
-  {
-    q: "Quanto tempo leva para uma fazenda começar a usar?",
-    a: "Onboarding em até 72 horas para operações médias: importação via CSV, cadastro de rebanho e talhões, primeiros scores no mesmo dia. No Enterprise, o time Agraas faz a importação assistida.",
-  },
-  {
-    q: "Meus dados ficam seguros e são realmente meus?",
-    a: "Sim. Supabase com Row Level Security — cada cliente só enxerga os próprios dados. Conformidade LGPD. Relatórios saem em PDF e CSV a qualquer momento, sem amarra.",
-  },
-  {
-    q: "Funciona offline no campo?",
-    a: "Sim, via app Agraas Campo. Registros ficam localmente até a conexão voltar e sincronizam automaticamente. Integra com RFID bolus, brincos e dispositivos de campo.",
-  },
-  {
-    q: "O Score Agraas é auditável?",
-    a: "Sim. O algoritmo avalia 5 dimensões com pesos fixos e fórmula transparente, recalculada a cada evento. O comprador enxerga o mesmo número que você vê.",
-  },
-  {
-    q: "Posso integrar com sistemas que já uso?",
-    a: "CSV e XLSX via modelo em todos os planos, além de XML e PDF de NF-e. Integrações diretas (TOTVS, SAP, ERPs regionais) disponíveis no Enterprise sob demanda.",
-  },
-  {
-    q: "Como funciona a cobrança do marketplace?",
-    a: "Publicar anúncios é gratuito em todos os planos. A transação acontece direto entre comprador e vendedor, com a nota conciliada na plataforma. Taxa de sucesso prevista de 2% sobre transações fechadas, paga pelo vendedor.",
-  },
-  {
-    q: "A Agraas vai além da pecuária bovina?",
-    a: "O foco operacional atual é 100% bovino — onde está o piloto e o aprendizado. O motor de dados foi desenhado para escalar para soja, milho, cana e demais cadeias quando o sinal de mercado pedir.",
-  },
-];
+// 03/12/2026: as respostas vêm da fonte única de fatos públicos. As anteriores
+// prometiam app offline, integração com RFID e com TOTVS/SAP, plano Enterprise e
+// "foco 100% bovino" — nada disso é o produto de hoje, e é isso que as IAs repetem.
+import { FAQ_GERAL as FAQ } from "@/lib/site/conteudo";
 
 export default function FAQSection() {
   const [open, setOpen] = useState<number | null>(0);

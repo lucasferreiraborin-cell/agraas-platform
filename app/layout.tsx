@@ -14,11 +14,11 @@ import { MentorViewBadge } from "./components/MentorViewBadge";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { getCurrentRole } from "@/lib/auth/getCurrentRole";
 import { RoleProvider } from "@/app/components/RoleContext";
+import { DESCRICAO_EMPRESA, SITE_URL, organizacaoJsonLd } from "@/lib/site/conteudo";
 
-// Domínio canônico. agraas-platform.vercel.app (default da Vercel) fazia o
-// Google mostrar "Vercel" como identidade do site nos resultados de busca —
+// Domínio canônico (SITE_URL, em lib/site/conteudo). agraas-platform.vercel.app
+// (default da Vercel) fazia o Google mostrar "Vercel" como identidade do site —
 // metadataBase e openGraph.url apontavam pra lá em vez do domínio real.
-const SITE_URL = "https://www.agraas.com.br";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -29,38 +29,34 @@ export const metadata: Metadata = {
     default: "Agraas — O agro do Brasil, auditável em tempo real.",
     template: "%s · Agraas",
   },
-  // P9 (14/09/2026): metadados herdados falavam em grãos/talhão/Grain ID —
-  // frente pausada desde maio. O que vale hoje: pecuária bovina, fiscal e
-  // contábil, rastreio individual.
-  description:
-    "Gestão fiscal, contábil e rastreio individual para a pecuária bovina brasileira — da nota fiscal ao destino do animal, numa camada só de dados verificáveis.",
+  // 03/12/2026: posicionamento de hoje (D-13, 23/11) — gestão da fazenda para
+  // pecuária e agricultura (Agraas Gestão) + rastreio individual (Agraas Rastreio).
+  description: DESCRICAO_EMPRESA,
   applicationName: "Agraas",
-  authors: [{ name: "Agraas Agritech" }],
+  authors: [{ name: "Agraas Tecnologia" }],
   keywords: [
-    "gestão fiscal pecuária",
-    "NF-e produtor rural",
-    "FUNRURAL",
-    "LCDPR",
-    "custo por animal",
-    "rastreabilidade bovinos",
-    "passaporte digital animal",
-    "Nelore rastreável",
-    "marketplace agro",
+    "gestão rural",
+    "ERP para fazenda",
+    "sistema de gestão agropecuária",
+    "controle de diesel na fazenda",
+    "custo por hectare",
+    "custo por cabeça",
+    "nota fiscal do produtor rural",
+    "rastreabilidade bovina",
+    "passaporte digital do animal",
   ],
   openGraph: {
     type: "website",
     locale: "pt_BR",
     url: SITE_URL,
     siteName: "Agraas",
-    title: "Agraas — Gestão fiscal, contábil e rastreio da pecuária, numa camada só.",
-    description:
-      "Toda nota fiscal vira custo por animal e FUNRURAL apurado, sem digitar. Rastreio individual e score sobre a mesma base de dados.",
+    title: "Agraas — gestão da fazenda e rastreio do rebanho, na mesma conta.",
+    description: DESCRICAO_EMPRESA,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Agraas — Gestão fiscal, contábil e rastreio da pecuária, numa camada só.",
-    description:
-      "Toda nota fiscal vira custo por animal e FUNRURAL apurado, sem digitar.",
+    title: "Agraas — gestão da fazenda e rastreio do rebanho, na mesma conta.",
+    description: DESCRICAO_EMPRESA,
   },
   robots: {
     index: true,
@@ -145,27 +141,7 @@ export default async function RootLayout({
               empresa em vez de inferir. Só nas páginas públicas. */}
           <script
             type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "Organization",
-                name: "Agraas",
-                legalName: "Agraas Tecnologia LTDA",
-                url: SITE_URL,
-                logo: `${SITE_URL}/icon`,
-                description:
-                  "Infraestrutura digital do agronegócio brasileiro — gestão fiscal, contábil e rastreio individual para a pecuária bovina, numa camada só de dados verificáveis.",
-                foundingDate: "2025",
-                address: {
-                  "@type": "PostalAddress",
-                  addressLocality: "São Paulo",
-                  addressRegion: "SP",
-                  addressCountry: "BR",
-                },
-                taxID: "69.862.138/0001-04",
-                email: "contato@agraas.com.br",
-              }),
-            }}
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(organizacaoJsonLd()) }}
           />
         </head>
         <body className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">

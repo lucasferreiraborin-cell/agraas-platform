@@ -10,6 +10,7 @@ import OperationalSection from "@/app/components/landing/OperationalSection";
 import RegulatoryWindowSection from "@/app/components/landing/RegulatoryWindowSection";
 import HowItWorksSection from "@/app/components/landing/HowItWorksSection";
 import FAQSection from "@/app/components/landing/FAQSection";
+import { DESCRICAO_EMPRESA, FAQ_GERAL, faqJsonLd } from "@/lib/site/conteudo";
 import BrazilAgroSection from "@/app/components/landing/BrazilAgroSection";
 import {
   FadeIn,
@@ -27,10 +28,11 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+// 03/12/2026: título, descrição, hero e perguntas alinhados ao posicionamento de
+// hoje (D-13): Agraas Gestão (pecuária e agricultura) + Agraas Rastreio.
 export const metadata: Metadata = {
-  title: "Agraas — Gestão fiscal, contábil e rastreio do agro brasileiro, numa camada só.",
-  description:
-    "Uma camada única de dados verificáveis — contábil, fiscal, estoque e rastreio operacional — para produtores, contadores, compradores institucionais e instituições financeiras. Do lançamento da nota fiscal ao destino do animal.",
+  title: { absolute: "Agraas — gestão da fazenda e rastreio do rebanho, na mesma conta" },
+  description: DESCRICAO_EMPRESA,
   alternates: { canonical: "/" },
 };
 
@@ -122,6 +124,13 @@ export default async function LandingPage() {
 
   const content = (
     <>
+      {/* Perguntas frequentes em schema.org: as respostas do acordeão só entram no
+          HTML quando abertas; aqui buscador e IA leem todas. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQ_GERAL)) }}
+      />
+
       {/* ═══ [2] HERO — headline + CTAs + Nelore close ═══════════════════ */}
       <section className="relative isolate overflow-hidden">
         <Image
@@ -149,7 +158,7 @@ export default async function LandingPage() {
               className="mt-6 max-w-[860px] text-[clamp(2.4rem,5.8vw,4.6rem)] font-medium leading-[1] tracking-[-.035em] text-white [text-wrap:balance]"
               style={{ textShadow: "0 2px 24px rgba(15,53,23,.55)" }}
             >
-              Gestão fiscal, contábil e rastreio do agro — numa camada só.
+              A gestão da fazenda e o rastreio do rebanho — numa conta só.
             </h1>
           </FadeIn>
 
@@ -158,7 +167,7 @@ export default async function LandingPage() {
               className="mt-7 max-w-[620px] text-[1.0625rem] leading-[1.75] text-white"
               style={{ textShadow: "0 2px 16px rgba(15,53,23,.7)" }}
             >
-              Contábil, fiscal, estoque e rastreio operacional em uma única camada de dados verificáveis. Do lançamento da nota fiscal ao destino do animal — para o produtor, o contador, o comprador e o financiador.
+              Nota fiscal, estoque, diesel, contas e resultado por atividade no Agraas Gestão; o passaporte de cada animal no Agraas Rastreio. Para pecuária e agricultura — do lançamento da nota ao destino do animal.
             </p>
           </FadeIn>
 
@@ -172,10 +181,10 @@ export default async function LandingPage() {
                 <ArrowRight size={15} />
               </Link>
               <Link
-                href="/marketplace"
+                href="/gestao-rural"
                 className="rounded-xl border-2 border-white bg-transparent px-7 py-[14px] text-[.9375rem] font-semibold text-white transition-colors duration-200 hover:bg-white/10"
               >
-                Explorar marketplace
+                Conhecer o Agraas Gestão
               </Link>
             </div>
           </FadeIn>

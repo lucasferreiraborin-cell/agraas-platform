@@ -25,11 +25,14 @@ export default function PublicFooter() {
             Plataforma
           </p>
           <div className="mt-4 flex flex-col gap-3">
+            <Link href="/gestao-rural" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
+              Agraas Gestão
+            </Link>
             <Link href="/marketplace" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
               Marketplace
             </Link>
-            <Link href="/login" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
-              Login
+            <Link href="/entrar" style={WHITE} className="text-[.875rem] transition-opacity hover:opacity-80">
+              Entrar
             </Link>
           </div>
         </div>

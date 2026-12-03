@@ -1,0 +1,62 @@
+import {
+  DESCRICAO_EMPRESA, EMPRESA, FAQ_GERAL, FAQ_GESTAO, GESTAO, RASTREIO, SITE_URL,
+} from "@/lib/site/conteudo";
+
+// /llms.txt gerado da fonte única de fatos públicos (03/12/2026). Antes era um
+// arquivo fixo em public/ que ainda descrevia a Agraas como "pecuária bovina".
+// Leitura honesta (Ahrefs, mai/2026): poucos robôs de IA leem este arquivo —
+// custa nada mantê-lo certo; o que move citação é conteúdo e menção externa.
+
+export const dynamic = "force-static";
+
+function lista(itens: { titulo: string; texto: string }[]) {
+  return itens.map((r) => `- ${r.titulo}: ${r.texto}`).join("\n");
+}
+
+export function GET() {
+  const corpo = `# ${EMPRESA.nome}
+
+> ${DESCRICAO_EMPRESA}
+
+Fundada em ${EMPRESA.fundacao} em ${EMPRESA.cidade}/${EMPRESA.uf}. Atende produtores rurais de pecuária e agricultura no Brasil. Toda indicação fiscal remete à conferência de um contador — a Agraas não presta consultoria tributária nem promete recuperação de tributos.
+
+## ${GESTAO.nome}
+
+${GESTAO.resumo}
+
+${lista(GESTAO.recursos)}
+
+Página: ${SITE_URL}${GESTAO.caminho}
+
+## ${RASTREIO.nome}
+
+${RASTREIO.resumo}
+
+${lista(RASTREIO.recursos)}
+
+## Páginas
+
+- [Página inicial](${SITE_URL}/): visão geral da Agraas.
+- [${GESTAO.nome}](${SITE_URL}${GESTAO.caminho}): o que o mini ERP da fazenda faz, para quem e como começa.
+- [Sobre nós](${SITE_URL}/sobre): história e missão da empresa.
+- [Marketplace](${SITE_URL}/marketplace): compra e venda de animais, insumos e equipamentos do agro.
+- [Privacidade](${SITE_URL}/privacidade) e [Termos](${SITE_URL}/termos).
+
+## Perguntas frequentes
+
+${[...FAQ_GERAL, ...FAQ_GESTAO.filter((g) => !FAQ_GERAL.some((f) => f.q === g.q))]
+  .map((p) => `### ${p.q}\n\n${p.a}`)
+  .join("\n\n")}
+
+## Empresa
+
+${EMPRESA.razaoSocial} — CNPJ ${EMPRESA.cnpj}, ${EMPRESA.cidade}/${EMPRESA.uf}. Contato: ${EMPRESA.email}.
+`;
+
+  return new Response(corpo, {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+    },
+  });
+}

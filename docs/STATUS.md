@@ -25,6 +25,14 @@
   público — **testado: já não autoriza (revogado)**. Nada a fazer além do registro.
 - **Ruído conhecido no painel:** `/api/insights/produtor` responde 500 enquanto o crédito da API da
   Anthropic estiver zerado (ação do Lucas: recarregar).
+- **Site + GEO (1ª leva):** fonte única de fatos públicos (`lib/site/conteudo.ts`) alimenta página
+  inicial, página nova do produto **`/gestao-rural`**, dados estruturados (Organization, WebSite,
+  SoftwareApplication, FAQPage) e `/llms.txt` (agora gerado, não mais arquivo fixo). Porta
+  **`/entrar`** (Gestão × Rastreio): o "Entrar" do site levava só ao Rastreio; no celular ficou
+  sempre à vista. Página inicial: título, descrição e hero com Gestão + Rastreio; perguntas
+  frequentes reescritas — **as antigas prometiam app offline, integração com RFID e TOTVS/SAP,
+  plano Enterprise, onboarding em 72 h e "foco 100% bovino"; nada disso é o produto de hoje.**
+  `robots` nomeia os robôs de busca e de IA (OpenAI, Anthropic, Perplexity, Google, Bing, Apple).
 
 ## 01/12/2026 — ativação em produção
 

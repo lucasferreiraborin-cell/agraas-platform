@@ -4,8 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
+// 03/12/2026: "Gestão rural" abre a página do produto (antes caía direto no login)
+// e "Entrar" abre a escolha Gestão × Rastreio (antes levava só ao Rastreio).
 const LINKS = [
-  { href: "/gestao/entrar", label: "Gestão rural" },
+  { href: "/gestao-rural", label: "Gestão rural" },
   { href: "/marketplace", label: "Marketplace" },
   { href: "/sobre", label: "Sobre nós" },
 ];
@@ -42,7 +44,7 @@ export default function PublicNav() {
 
         <div className="hidden items-center gap-3 md:flex">
           <Link
-            href="/login"
+            href="/entrar"
             style={{ ...WHITE, border: "1px solid rgba(255,255,255,.4)" }}
             className="rounded-lg px-4 py-2 text-[.8125rem] font-medium transition-all duration-200 hover:opacity-80"
           >
@@ -57,15 +59,25 @@ export default function PublicNav() {
           </Link>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          style={WHITE}
-          className="md:hidden"
-          aria-label="Menu"
-        >
-          {open ? <X size={22} /> : <Menu size={22} />}
-        </button>
+        {/* Celular: "Entrar" sempre à vista, sem precisar abrir o menu. */}
+        <div className="flex items-center gap-4 md:hidden">
+          <Link
+            href="/entrar"
+            style={{ ...WHITE, border: "1px solid rgba(255,255,255,.4)" }}
+            className="rounded-lg px-3.5 py-1.5 text-[.8125rem] font-medium"
+          >
+            Entrar
+          </Link>
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            style={WHITE}
+            aria-label={open ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={open}
+          >
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -87,7 +99,7 @@ export default function PublicNav() {
             ))}
             <div className="mt-2 grid grid-cols-2 gap-3">
               <Link
-                href="/login"
+                href="/entrar"
                 onClick={() => setOpen(false)}
                 style={{ ...WHITE, border: "1px solid rgba(255,255,255,.4)" }}
                 className="rounded-lg py-2.5 text-center text-[.875rem] font-medium"

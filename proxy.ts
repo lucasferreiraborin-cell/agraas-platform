@@ -93,7 +93,10 @@ export async function proxy(request: NextRequest) {
                    // P3 (14/09): links do rodapé e rotas pausadas caíam no /login
                    || pathname.startsWith("/privacidade")
                    || pathname.startsWith("/termos")
-                   || pathname.startsWith("/em-breve");
+                   || pathname.startsWith("/em-breve")
+                   // 03/12: página do produto Gestão e a porta "Entrar" (Gestão × Rastreio)
+                   || pathname === "/gestao-rural"
+                   || pathname === "/entrar";
   // "/" é landing pública — qualquer um acessa
   const isLanding = pathname === "/";
 
