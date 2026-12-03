@@ -33,6 +33,18 @@
   frequentes reescritas — **as antigas prometiam app offline, integração com RFID e TOTVS/SAP,
   plano Enterprise, onboarding em 72 h e "foco 100% bovino"; nada disso é o produto de hoje.**
   `robots` nomeia os robôs de busca e de IA (OpenAI, Anthropic, Perplexity, Google, Bing, Apple).
+- **Financeiro 2.0 no ar (código; a 186 aguarda ordem):** Visão geral vira a tela padrão (saldo
+  hoje e em 30/60/90 dias, caixa mês a mês realizado × previsto, para onde vai o dinheiro, atrasos
+  em 5 faixas, 5 maiores fornecedores e clientes, aviso de caixa negativo, todo número abre a lista
+  filtrada); aba **Resultado** (DRE mês a mês por competência ou caixa, filtro por atividade,
+  planilha com fórmulas vivas); **Projeção** refeita (semanas ou meses, 3 camadas: lançado,
+  previsão e estimativa pelo histórico — PREMISSA: categoria com conta em ≥ 2 dos 3 últimos meses,
+  média dos meses com gasto); **contas bancárias** (`/gestao/financeiro/contas`) e conta na baixa.
+  47 testes novos (888 no total). Sem a 186, o saldo aparece como "informe o saldo" e a projeção
+  parte de zero com aviso. **186 escrita e não aplicada** (saldo + data na conta bancária, índice,
+  anon sem acesso a `bank_accounts`) — precisa de ordem.
+- **Rollback 185 corrigido:** apontava para `products.categoria_id`, coluna que não existe
+  (a certa é `categoria_gerencial_id`) — falharia se fosse rodado.
 
 ## 01/12/2026 — ativação em produção
 

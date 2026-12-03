@@ -19,7 +19,7 @@ type Resposta = { data: unknown; error: ErroPg };
 type Registro = Record<string, unknown>;
 
 const COLS_172 =
-  "id, tipo, descricao, contraparte_nome, contraparte_doc, numero_parcela, valor, vencimento, status, data_baixa, valor_baixa, forma_pagamento, origem, natureza, centro_custo_id, fiscal_invoice_id, fiscal_note_id, notas, created_at, centros_custo(nome)";
+  "id, tipo, descricao, contraparte_nome, contraparte_doc, numero_parcela, valor, vencimento, status, data_baixa, valor_baixa, forma_pagamento, bank_account_id, origem, natureza, centro_custo_id, fiscal_invoice_id, fiscal_note_id, notas, created_at, centros_custo(nome)";
 const COLS_183 = `${COLS_172}, categoria_id, fornecedor_id, recorrencia_id, criado_por`;
 
 export type Leitura = {
@@ -51,6 +51,7 @@ function paraTitulo(r: Registro): Titulo {
     origem: String(r.origem ?? "manual"),
     natureza: texto(r.natureza),
     centro_custo_id: texto(r.centro_custo_id),
+    bank_account_id: texto(r.bank_account_id),
     fiscal_invoice_id: texto(r.fiscal_invoice_id),
     fiscal_note_id: texto(r.fiscal_note_id),
     notas: texto(r.notas),
@@ -106,6 +107,40 @@ export function carregarPagos(db: Db, clientId: string, tipo: "pagar" | "receber
     if (centro) q = q.eq("centro_custo_id", centro);
     return q;
   }, "pagos");
+}
+
+const NENHUM = "00000000-0000-0000-0000-000000000000";
+
+export type FiltroLancamentos = {
+  tipo?: "pagar" | "receber";
+  status: Array<"aberto" | "pago" | "previsto">;
+  /** Data que o período filtra: vencimento ou baixa. */
+  base: "venc" | "baixa";
+  de?: string;
+  ate?: string;
+  /** Ids de categoria, ou "sem" (sem categoria). */
+  categorias?: string[] | "sem";
+  natureza?: string;
+  centros?: string[];
+  conta?: string;
+  limite: number;
+};
+
+/** Lista filtrada (detalhamento dos números da visão geral e do resultado). */
+export function carregarLancamentos(db: Db, clientId: string, f: FiltroLancamentos): Promise<Leitura> {
+  const col = f.base === "baixa" ? "data_baixa" : "vencimento";
+  return lerTitulos((cols) => {
+    let q = db.from("titulos_financeiros").select(cols).eq("client_id", clientId).in("status", f.status);
+    if (f.tipo) q = q.eq("tipo", f.tipo);
+    if (f.de) q = q.gte(col, f.de);
+    if (f.ate) q = q.lte(col, f.ate);
+    if (f.categorias === "sem") q = q.is("categoria_id", null);
+    else if (f.categorias) q = q.in("categoria_id", f.categorias.length ? f.categorias : [NENHUM]);
+    if (f.natureza) q = q.eq("natureza", f.natureza);
+    if (f.centros) q = q.in("centro_custo_id", f.centros.length ? f.centros : [NENHUM]);
+    if (f.conta) q = q.eq("bank_account_id", f.conta);
+    return q.order(col, { ascending: true }).order("id").limit(f.limite);
+  }, "lançamentos");
 }
 
 /** Os dois tipos, em aberto e previstos, com vencimento até `ate` (inclui os atrasados). */

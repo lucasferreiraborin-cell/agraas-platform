@@ -1,23 +1,31 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { brl, dataBR } from "@/lib/gestao/format";
-import {
-  rotuloSemana, type GrupoCategorias, type GrupoContraparte, type LinhaCategoria, type Projecao,
-} from "@/lib/gestao/financeiro-visoes";
+import type { GrupoCategorias, GrupoContraparte, LinhaCategoria } from "@/lib/gestao/financeiro-visoes";
 import { Selo } from "../ui";
 import type { Titulo } from "./LinhaTitulo";
 
 /** Peças visuais do financeiro que o ui.tsx compartilhado não tem. Sem estado no cliente. */
 
-export type Visao = "todas" | "hoje" | "15dias" | "vencidos" | "fornecedor" | "categoria" | "projecao";
-const VISOES: Visao[] = ["todas", "hoje", "15dias", "vencidos", "fornecedor", "categoria", "projecao"];
+export type Visao =
+  | "geral" | "todas" | "hoje" | "15dias" | "vencidos" | "fornecedor" | "categoria" | "projecao" | "resultado" | "lancamentos";
+/** Abas na ordem da tela. "lancamentos" (lista filtrada dos números) não é aba. */
+const ABAS: Visao[] = ["geral", "todas", "hoje", "15dias", "vencidos", "fornecedor", "categoria", "projecao", "resultado"];
+const VISOES: Visao[] = [...ABAS, "lancamentos"];
 
+/** Sem ?visao (ou inválida): a visão geral, a primeira aba. */
 export function lerVisao(v: string | undefined): Visao {
-  return VISOES.includes(v as Visao) ? (v as Visao) : "todas";
+  return VISOES.includes(v as Visao) ? (v as Visao) : "geral";
 }
+
+/** Visões que mostram as duas pontas (pagar e receber) e não usam o seletor A pagar / A receber. */
+export const VISOES_SEM_TIPO: Visao[] = ["geral", "projecao", "resultado", "lancamentos"];
 
 function rotuloDaVisao(v: Visao, tipo: "pagar" | "receber"): string {
   switch (v) {
+    case "geral": return "Visão geral";
+    case "resultado": return "Resultado";
+    case "lancamentos": return "Lançamentos";
     case "todas": return "Todas";
     case "hoje": return "Hoje";
     case "15dias": return "15 dias";
@@ -35,10 +43,12 @@ export function AbasFinanceiro({ ativo, tipo, hoje, vencidos }: {
   return (
     <nav aria-label="Visões das contas" className="-mx-4 mb-6 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
       <ul className="flex w-max gap-2">
-        {VISOES.map((v) => {
+        {ABAS.map((v) => {
           const on = v === ativo;
           const n = v === "hoje" ? hoje : v === "vencidos" ? vencidos : undefined;
-          const href = v === "todas" ? `/gestao/financeiro?tipo=${tipo}` : `/gestao/financeiro?tipo=${tipo}&visao=${v}`;
+          const href = v === "geral"
+            ? `/gestao/financeiro${tipo === "receber" ? "?tipo=receber" : ""}`
+            : `/gestao/financeiro?tipo=${tipo}&visao=${v}`;
           return (
             <li key={v}>
               <Link
@@ -193,126 +203,5 @@ export function TabelaCategorias({ grupo, tipo, mes }: { grupo: GrupoCategorias;
 export function TabelaSemCategoria({ linha, tipo, mes }: { linha: LinhaCategoria; tipo: "pagar" | "receber"; mes: string }) {
   return (
     <TabelaCategorias grupo={{ grupo: "Sem categoria", aberto: linha.aberto, vencido: linha.vencido, previsto: linha.previsto, pagoPeriodo: linha.pagoPeriodo, categorias: [linha] }} tipo={tipo} mes={mes} />
-  );
-}
-
-/** Barra decorativa: parte real cheia, parte prevista hachurada (o número vem em texto ao lado). */
-function BarraFluxo({ real, previsto, max, tom }: { real: number; previsto: number; max: number; tom: "receber" | "pagar" }) {
-  const pct = (v: number) => `${Math.max(0, Math.min(100, max > 0 ? (v / max) * 100 : 0))}%`;
-  const cheio = tom === "receber" ? "bg-[var(--primary)]" : "bg-[var(--danger)] opacity-70";
-  const hachura = tom === "receber"
-    ? "bg-[repeating-linear-gradient(135deg,var(--primary)_0_3px,transparent_3px_6px)] opacity-60"
-    : "bg-[repeating-linear-gradient(135deg,var(--danger)_0_3px,transparent_3px_6px)] opacity-50";
-  return (
-    <div aria-hidden="true" className="flex h-2 w-full overflow-hidden rounded-full bg-black/5">
-      <div className={`h-full ${cheio}`} style={{ width: pct(real) }} />
-      <div className={`h-full ${hachura}`} style={{ width: pct(previsto) }} />
-    </div>
-  );
-}
-
-const tomSaldo = (v: number) => (v < 0 ? "text-[var(--danger)]" : "text-[var(--text-primary)]");
-
-/** Projeção semanal: cartões no celular, tabela a partir do sm. */
-export function ProjecaoSemanas({ proj, comPrevistos }: { proj: Projecao; comPrevistos: boolean }) {
-  const max = Math.max(1, ...proj.semanas.flatMap((s) => [s.receber + s.receberPrevisto, s.pagar + s.pagarPrevisto]));
-  const at = proj.atraso;
-  const temAtraso = at.receber + at.pagar + at.receberPrevisto + at.pagarPrevisto > 0;
-  return (
-    <>
-      <ul className="space-y-4 sm:hidden">
-        {temAtraso && (
-          <li className="rounded-2xl border border-red-200 bg-red-50 p-3.5 text-[.82rem] text-red-800">
-            <p className="font-semibold">Em atraso (entra no acumulado)</p>
-            <p className="mt-1 tabular-nums">A receber {brl(at.receber)} · a pagar {brl(at.pagar)}</p>
-            {(at.receberPrevisto > 0 || at.pagarPrevisto > 0) && (
-              <p className="mt-0.5 italic tabular-nums">Previsões com data passada: + {brl(at.receberPrevisto)} / − {brl(at.pagarPrevisto)}</p>
-            )}
-          </li>
-        )}
-        {proj.semanas.map((s) => (
-          <li key={s.inicio}>
-            <div className="flex items-baseline justify-between gap-3 text-[.8rem]">
-              <span className="text-[var(--text-secondary)]">{rotuloSemana(s)}</span>
-              <span className={`font-semibold tabular-nums ${tomSaldo(s.saldo)}`}>{brl(s.saldo)}</span>
-            </div>
-            <div className="mt-1.5 space-y-1">
-              <BarraFluxo real={s.receber} previsto={comPrevistos ? s.receberPrevisto : 0} max={max} tom="receber" />
-              <BarraFluxo real={s.pagar} previsto={comPrevistos ? s.pagarPrevisto : 0} max={max} tom="pagar" />
-            </div>
-            <p className="mt-1 text-[.74rem] tabular-nums text-[var(--text-muted)]">
-              Entra {brl(s.receber)} · sai {brl(s.pagar)} · acumulado <span className={tomSaldo(s.acumulado)}>{brl(s.acumulado)}</span>
-            </p>
-            {comPrevistos && (s.receberPrevisto > 0 || s.pagarPrevisto > 0) && (
-              <p className="text-[.74rem] italic tabular-nums text-[var(--text-muted)]">
-                Previsto: + {brl(s.receberPrevisto)} / − {brl(s.pagarPrevisto)} · acumulado com previsões{" "}
-                <span className={tomSaldo(s.acumuladoComPrevistos)}>{brl(s.acumuladoComPrevistos)}</span>
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      <div className="hidden sm:block">
-        <table className="w-full text-left">
-          <caption className="sr-only">Projeção de caixa por semana: a receber, a pagar, saldo da semana e acumulado</caption>
-          <thead>
-            <tr className="text-[.7rem] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
-              <th scope="col" className="border-b border-[var(--border)] px-3 pb-2.5 font-semibold">Semana</th>
-              <th scope="col" className="border-b border-[var(--border)] px-3 pb-2.5 text-right font-semibold">A receber</th>
-              <th scope="col" className="border-b border-[var(--border)] px-3 pb-2.5 text-right font-semibold">A pagar</th>
-              <th scope="col" className="border-b border-[var(--border)] px-3 pb-2.5 text-right font-semibold">Saldo da semana</th>
-              <th scope="col" className="border-b border-[var(--border)] px-3 pb-2.5 text-right font-semibold">Acumulado</th>
-            </tr>
-          </thead>
-          <tbody className="text-[.86rem]">
-            {temAtraso && (
-              <tr className="bg-red-50/60">
-                <th scope="row" className="border-b border-[var(--border)] px-3 py-3 font-medium text-red-800">Em atraso</th>
-                <td className="border-b border-[var(--border)] px-3 py-3 text-right"><Valor real={at.receber} previsto={comPrevistos ? at.receberPrevisto : 0} /></td>
-                <td className="border-b border-[var(--border)] px-3 py-3 text-right"><Valor real={at.pagar} previsto={comPrevistos ? at.pagarPrevisto : 0} /></td>
-                <td className={`border-b border-[var(--border)] px-3 py-3 text-right font-semibold tabular-nums ${tomSaldo(at.saldo)}`}>{brl(at.saldo)}</td>
-                <td className={`border-b border-[var(--border)] px-3 py-3 text-right font-semibold tabular-nums ${tomSaldo(at.saldo)}`}>{brl(at.saldo)}</td>
-              </tr>
-            )}
-            {proj.semanas.map((s) => (
-              <tr key={s.inicio}>
-                <th scope="row" className="border-b border-[var(--border)] px-3 py-3 font-medium text-[var(--text-secondary)]">
-                  {rotuloSemana(s)}
-                  <div className="mt-1.5 w-28 space-y-1 lg:w-40">
-                    <BarraFluxo real={s.receber} previsto={comPrevistos ? s.receberPrevisto : 0} max={max} tom="receber" />
-                    <BarraFluxo real={s.pagar} previsto={comPrevistos ? s.pagarPrevisto : 0} max={max} tom="pagar" />
-                  </div>
-                </th>
-                <td className="border-b border-[var(--border)] px-3 py-3 text-right align-top"><Valor real={s.receber} previsto={comPrevistos ? s.receberPrevisto : 0} /></td>
-                <td className="border-b border-[var(--border)] px-3 py-3 text-right align-top"><Valor real={s.pagar} previsto={comPrevistos ? s.pagarPrevisto : 0} /></td>
-                <td className={`border-b border-[var(--border)] px-3 py-3 text-right align-top font-semibold tabular-nums ${tomSaldo(s.saldo)}`}>{brl(s.saldo)}</td>
-                <td className="border-b border-[var(--border)] px-3 py-3 text-right align-top">
-                  <span className="inline-flex flex-col items-end leading-tight">
-                    <span className={`font-semibold tabular-nums ${tomSaldo(s.acumulado)}`}>{brl(s.acumulado)}</span>
-                    {comPrevistos && s.acumuladoComPrevistos !== s.acumulado && (
-                      <span className={`text-[.74rem] italic tabular-nums ${s.acumuladoComPrevistos < 0 ? "text-[var(--danger)]" : "text-[var(--text-muted)]"}`}>
-                        {brl(s.acumuladoComPrevistos)} com previsões
-                      </span>
-                    )}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[.75rem] text-[var(--text-muted)]">
-        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--primary)]" />A receber</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--danger)] opacity-70" />A pagar</span>
-        {comPrevistos && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-3 rounded-full bg-[repeating-linear-gradient(135deg,var(--text-muted)_0_2px,transparent_2px_4px)]" />Previsão (hachurado, em itálico)
-          </span>
-        )}
-        <span>Não considera o saldo em conta: é o que entra menos o que sai.</span>
-      </p>
-    </>
   );
 }

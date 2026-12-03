@@ -93,11 +93,24 @@ export async function darBaixa(fd: FormData) {
   const dataBaixa = texto(fd, "data_baixa", 10);
   const valorBaixa = parseValor(texto(fd, "valor_baixa", 30));
   const forma = texto(fd, "forma_pagamento", 30);
+  // Conta bancária da baixa: vazio/ausente (sem conta cadastrada) ou "fora" = fora do banco.
+  const contaBruta = texto(fd, "conta", 60);
 
   if (!UUID.test(id)) redirect(destino(voltar, { erro: "nao-encontrado" }));
   if (!dataValida(dataBaixa) || dataBaixa > hojeISO()) redirect(destino(voltar, { erro: "data" }));
   if (valorBaixa === null) redirect(destino(voltar, { erro: "valor" }));
   if (!(FORMAS as readonly string[]).includes(forma)) redirect(destino(voltar, { erro: "forma" }));
+  if (contaBruta && contaBruta !== "fora" && !UUID.test(contaBruta)) redirect(destino(voltar, { erro: "conta" }));
+
+  let contaId: string | null = null;
+  if (UUID.test(contaBruta)) {
+    const { data: conta, error: eConta } = await ctx.supabase
+      .from("bank_accounts").select("id")
+      .eq("id", contaBruta).eq("client_id", ctx.clientId).maybeSingle();
+    if (eConta && !recursoAusente(eConta)) console.error("[gestao/financeiro] conta da baixa:", eConta.code, eConta.message);
+    if (!conta) redirect(destino(voltar, { erro: "conta" }));
+    contaId = String(conta.id);
+  }
 
   // Baixa parcial ainda não existe: pagar menos que o título faria o saldo sumir.
   const { data: atual } = await ctx.supabase
@@ -108,7 +121,7 @@ export async function darBaixa(fd: FormData) {
   // Quem baixou fica na auditoria pelo trigger da 181 (usuário da sessão).
   const { data, error } = await ctx.supabase
     .from("titulos_financeiros")
-    .update({ status: "pago", data_baixa: dataBaixa, valor_baixa: valorBaixa, forma_pagamento: forma })
+    .update({ status: "pago", data_baixa: dataBaixa, valor_baixa: valorBaixa, forma_pagamento: forma, bank_account_id: contaId })
     .eq("id", id)
     .eq("client_id", ctx.clientId)
     .eq("status", "aberto")
@@ -146,7 +159,7 @@ export async function desfazerBaixa(fd: FormData) {
 
   const { data, error } = await ctx.supabase
     .from("titulos_financeiros")
-    .update({ status: "aberto", data_baixa: null, valor_baixa: null, forma_pagamento: null })
+    .update({ status: "aberto", data_baixa: null, valor_baixa: null, forma_pagamento: null, bank_account_id: null })
     .eq("id", id)
     .eq("client_id", ctx.clientId)
     .eq("status", "pago")
@@ -233,7 +246,7 @@ export async function criarLancamento(_prev: EstadoNovo, fd: FormData): Promise<
   }
 
   revalidarContas();
-  redirect(`${ROTA}?tipo=${valores.tipo}&aviso=criado&n=${n}`);
+  redirect(`${ROTA}?tipo=${valores.tipo}&visao=todas&aviso=criado&n=${n}`);
 }
 
 /** Lançamento com a 183: categoria obrigatória, fornecedor, natureza, parcelas ou recorrência, previsão. */
@@ -306,9 +319,9 @@ async function criarGerencial(ctx: Awaited<ReturnType<typeof contextoGestao>>, f
   const n = Number(r.quantidade ?? 1);
   const p = Number(r.previstos ?? 0);
   revalidarContas();
-  if (modo === "recorrente") redirect(`${ROTA}?tipo=${tipo}&aviso=recorrente&n=${n}&p=${p}`);
-  if (p > 0) redirect(`${ROTA}?tipo=${tipo}&aviso=previsto&n=${p}`);
-  redirect(`${ROTA}?tipo=${tipo}&aviso=criado&n=${n}`);
+  if (modo === "recorrente") redirect(`${ROTA}?tipo=${tipo}&visao=todas&aviso=recorrente&n=${n}&p=${p}`);
+  if (p > 0) redirect(`${ROTA}?tipo=${tipo}&visao=todas&aviso=previsto&n=${p}`);
+  redirect(`${ROTA}?tipo=${tipo}&visao=todas&aviso=criado&n=${n}`);
 }
 
 /** Usa a taxonomia sugerida (sem "Outros") e volta ao formulário. */

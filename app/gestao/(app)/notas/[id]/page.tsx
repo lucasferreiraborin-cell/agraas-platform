@@ -155,7 +155,7 @@ export default async function NotaDetalhe({
       <Titulo
         titulo={nota.numero ? `NF-e ${nota.numero}` : "NF-e sem número"}
         subtitulo={[nota.emitente, nota.data ? dataBR(nota.data) : null].filter(Boolean).join(" · ") || undefined}
-        acao={<BotaoLink href="/gestao/financeiro">Ver no financeiro</BotaoLink>}
+        acao={<BotaoLink href="/gestao/financeiro?visao=todas">Ver no financeiro</BotaoLink>}
       />
 
       {nota.status === "rejected" && nota.observacao && (
@@ -245,7 +245,7 @@ export default async function NotaDetalhe({
             <Vazio
               titulo="Esta nota ainda não gerou títulos"
               texto="Quando a nota traz parcelas, cada uma vira um título a pagar com vencimento."
-              acao={<BotaoLink href="/gestao/financeiro">Abrir o financeiro</BotaoLink>}
+              acao={<BotaoLink href="/gestao/financeiro?visao=todas">Abrir o financeiro</BotaoLink>}
             />
           ) : (
             <>

@@ -2,23 +2,30 @@ import Link from "next/link";
 import { contextoGestao, tabelaAusente } from "@/lib/gestao/contexto";
 import { brl, dataBR, hojeISO, limitesDoMes, somaDias, diasEntre } from "@/lib/gestao/format";
 import {
-  agruparPorDia, porCategoria, porContraparte, previsoesAtrasadas, projecaoCaixa, proximosDias, rotuloDia,
-  somaValores, vencemHoje, vencidos as filtrarVencidos, SEMANAS_MAX, SEMANAS_MIN,
+  agruparPorDia, porCategoria, porContraparte, previsoesAtrasadas, proximosDias, rotuloDia,
+  somaValores, vencemHoje, vencidos as filtrarVencidos,
 } from "@/lib/gestao/financeiro-visoes";
+import { nomeDaConta } from "@/lib/gestao/caixa-projecao";
 import { BotaoLink, Cartao, EmAtivacao, Kpi, Titulo, Vazio, btnPrimario, btnSecundario, campo, rotuloCampo } from "../ui";
-import { LinhaTitulo, type Titulo as Linha } from "./LinhaTitulo";
+import { LinhaTitulo, type ContaOpcao, type Titulo as Linha } from "./LinhaTitulo";
 import { OpcoesCentro, type CentroOpcao } from "./SelectCentro";
 import {
-  LIMITE_ABERTOS, carregarAbertos, carregarCategorias, carregarEventosDeBaixa, carregarPagos, carregarParaProjecao,
+  LIMITE_ABERTOS, carregarAbertos, carregarCategorias, carregarEventosDeBaixa, carregarPagos,
   responsavelDoTitulo, type Leitura,
 } from "./dados";
-import { AbasFinanceiro, CartaoContraparte, ProjecaoSemanas, TabelaCategorias, TabelaSemCategoria, lerVisao } from "./ui-financeiro";
+import { carregarContasBancarias } from "./dados-painel";
+import { AbasFinanceiro, CartaoContraparte, TabelaCategorias, TabelaSemCategoria, VISOES_SEM_TIPO, lerVisao } from "./ui-financeiro";
+import { VisaoGeral } from "./VisaoGeral";
+import { VisaoLancamentos, type BuscaLista } from "./VisaoLancamentos";
+import { VisaoProjecao } from "./VisaoProjecao";
+import { VisaoResultado } from "./VisaoResultado";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Contas a pagar e receber" };
 
-type Busca = {
-  tipo?: string; visao?: string; centro?: string; de?: string; ate?: string; semanas?: string;
+type Busca = BuscaLista & {
+  visao?: string; semanas?: string; escala?: string; estimativa?: string; periodo?: string;
+  regime?: string; meses?: string; filtro?: string;
   aviso?: string; erro?: string; n?: string; p?: string;
 };
 
@@ -38,6 +45,8 @@ const ERROS: Record<string, string> = {
   valor: "Valor da baixa inválido.",
   parcial: "Baixa parcial ainda não está disponível: informe o valor total do título.",
   forma: "Escolha a forma de pagamento.",
+  conta: "Escolha a conta bancária por onde o dinheiro passou.",
+  planilha: "Não foi possível gerar a planilha agora. Tente de novo.",
   motivo: "Informe o motivo do estorno (pelo menos 3 letras). Ele fica no histórico.",
   previsto: "Essa previsão já foi oficializada ou cancelada. A lista foi atualizada.",
   "nao-encontrado": "Título não encontrado ou já alterado. A lista foi atualizada.",
@@ -76,7 +85,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
   const de = todas && sp.de && ISO.test(sp.de) ? sp.de : "";
   const ate = todas && sp.ate && ISO.test(sp.ate) ? sp.ate : "";
   const filtrado = Boolean(centroFiltro || de || ate);
-  const semanas = Number(sp.semanas) === SEMANAS_MIN ? SEMANAS_MIN : SEMANAS_MAX;
+  const analise = VISOES_SEM_TIPO.includes(visao);
 
   const ctx = await contextoGestao();
   const { supabase, clientId } = ctx;
@@ -85,11 +94,13 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
   const mesCurto = MESES[Number(hoje.slice(5, 7)) - 1];
   const fim7 = somaDias(hoje, 6);
   const fim30 = somaDias(hoje, 29);
-  const vazio: Promise<Leitura> = Promise.resolve({ linhas: [], erro: null, gerencial: false });
+  const vazio: Promise<Leitura> = Promise.resolve({ linhas: [], erro: null, gerencial: true });
 
-  const [rAbertos, rPagos, rSaldo, rCentros, rCats, eventos, rProj] = await Promise.all([
-    carregarAbertos(supabase, clientId, tipo, { centro: centroFiltro, de, ate }),
-    carregarPagos(supabase, clientId, tipo, mesIni, mesFim, centroFiltro || undefined),
+  // As abas de análise (visão geral, projeção, resultado, lista filtrada) leem os próprios dados;
+  // aqui só os abertos do tipo, para os contadores de Hoje e Vencidos nas abas.
+  const [rAbertos, rPagos, rSaldo, rCentros, rCats, eventos, rContas] = await Promise.all([
+    carregarAbertos(supabase, clientId, tipo, analise ? {} : { centro: centroFiltro, de, ate }),
+    analise ? vazio : carregarPagos(supabase, clientId, tipo, mesIni, mesFim, centroFiltro || undefined),
     todas
       ? supabase.from("titulos_financeiros").select("tipo, valor, vencimento")
         .eq("client_id", clientId).eq("status", "aberto")
@@ -98,22 +109,27 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
     supabase.from("centros_custo").select("id, nome, atividade")
       .eq("client_id", clientId).eq("ativo", true).order("nome"),
     carregarCategorias(supabase, clientId),
-    carregarEventosDeBaixa(supabase, clientId),
-    visao === "projecao" ? carregarParaProjecao(supabase, clientId, somaDias(hoje, semanas * 7 - 1)) : vazio,
+    analise ? Promise.resolve(null) : carregarEventosDeBaixa(supabase, clientId),
+    carregarContasBancarias(supabase, clientId),
   ]);
 
   const titulo = (
     <Titulo
       titulo="Contas a pagar e receber"
-      subtitulo="O que vence, o que já foi pago e o caixa das próximas semanas."
-      acao={<BotaoLink primario href={`/gestao/financeiro/novo?tipo=${tipo}`}>Novo lançamento</BotaoLink>}
+      subtitulo="O que vence, o que já foi pago, o caixa das próximas semanas e o resultado do mês."
+      acao={
+        <>
+          <BotaoLink href="/gestao/financeiro/contas">Contas bancárias</BotaoLink>
+          <BotaoLink primario href={`/gestao/financeiro/novo?tipo=${tipo}`}>Novo lançamento</BotaoLink>
+        </>
+      }
     />
   );
 
   if (rAbertos.erro === "ausente" || rPagos.erro === "ausente" || tabelaAusente(rCentros.error)) {
     return (<>{titulo}<EmAtivacao modulo="Contas a pagar e receber" /></>);
   }
-  if (rAbertos.erro || rPagos.erro || rProj.erro === "falha") {
+  if (rAbertos.erro || rPagos.erro) {
     return (
       <>
         {titulo}
@@ -128,17 +144,16 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
   const pagos = rPagos.linhas;
   const centros = ((rCentros.data ?? []) as unknown as CentroOpcao[]);
   const nomeCategoria = new Map(rCats.categorias.map((c) => [c.id, c.nome]));
+  const contasOpcoes: ContaOpcao[] = rContas.contas.map((c) => ({ id: c.id, nome: nomeDaConta(c), ativo: c.ativo }));
 
   const vencidasLista = filtrarVencidos(abertos, hoje);
   const hojeLista = vencemHoje(abertos, hoje);
   const ehPagar = tipo === "pagar";
 
-  const qsVoltar = new URLSearchParams({ tipo });
-  if (!todas) qsVoltar.set("visao", visao);
+  const qsVoltar = new URLSearchParams({ tipo, visao });
   if (centroFiltro) qsVoltar.set("centro", centroFiltro);
   if (de) qsVoltar.set("de", de);
   if (ate) qsVoltar.set("ate", ate);
-  if (visao === "projecao" && semanas !== SEMANAS_MAX) qsVoltar.set("semanas", String(semanas));
   const voltar = `/gestao/financeiro?${qsVoltar.toString()}`;
 
   const linha = (t: Linha) => (
@@ -146,6 +161,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
       key={t.id} t={t} hoje={hoje} voltar={voltar} gerencial={gerencial}
       categoria={t.categoria_id ? nomeCategoria.get(t.categoria_id) ?? null : null}
       responsavel={responsavelDoTitulo(t, eventos, ctx.userId)}
+      contas={contasOpcoes}
     />
   );
   const lista = (ts: Linha[]) => <ul className="divide-y divide-[var(--border)]">{ts.map(linha)}</ul>;
@@ -155,7 +171,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
 
   const aba = (cod: "pagar" | "receber", nome: string) => (
     <Link
-      href={`/gestao/financeiro?tipo=${cod}${todas ? "" : `&visao=${visao}`}`}
+      href={`/gestao/financeiro?tipo=${cod}&visao=${visao}`}
       aria-current={tipo === cod ? "page" : undefined}
       className={`flex-1 rounded-full px-5 py-2.5 text-center text-[.88rem] font-semibold transition focus-visible:outline-2 focus-visible:outline-[var(--primary)] sm:flex-none ${
         tipo === cod ? "bg-white text-[var(--primary-hover)] shadow-[var(--shadow-soft)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -170,7 +186,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
       {titulo}
       {aviso && <p role="status" className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--primary-soft)] px-4 py-3 text-[.85rem] text-[var(--primary-hover)]">{aviso}</p>}
       {erro && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[.85rem] text-red-700">{erro}</p>}
-      {visao !== "projecao" && (
+      {!analise && (
         <nav aria-label="Tipo de conta" className="mb-4 flex gap-1 rounded-full bg-black/5 p-1 sm:inline-flex">
           {aba("pagar", "A pagar")}
           {aba("receber", "A receber")}
@@ -179,6 +195,20 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
       <AbasFinanceiro ativo={visao} tipo={tipo} hoje={hojeLista.length} vencidos={vencidasLista.length} />
     </>
   );
+
+  /* ───────────────────────── Abas de análise (Financeiro 2.0) ───────────────────────── */
+  if (visao === "geral") {
+    return (<>{cabecalho}<VisaoGeral ctx={ctx} hoje={hoje} periodo={sp.periodo} estimativa={sp.estimativa} /></>);
+  }
+  if (visao === "resultado") {
+    return (<>{cabecalho}<VisaoResultado ctx={ctx} hoje={hoje} sp={{ regime: sp.regime, meses: sp.meses, ate: sp.ate, filtro: sp.filtro }} /></>);
+  }
+  if (visao === "projecao") {
+    return (<>{cabecalho}<VisaoProjecao ctx={ctx} hoje={hoje} sp={{ escala: sp.escala, semanas: sp.semanas, estimativa: sp.estimativa }} /></>);
+  }
+  if (visao === "lancamentos") {
+    return (<>{cabecalho}<VisaoLancamentos ctx={ctx} hoje={hoje} sp={sp} contas={rContas.contas} /></>);
+  }
 
   /* ───────────────────────── Hoje ───────────────────────── */
   if (visao === "hoje") {
@@ -347,51 +377,6 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
     );
   }
 
-  /* ───────────────────────── Projeção ───────────────────────── */
-  if (visao === "projecao") {
-    const proj = projecaoCaixa(rProj.linhas, hoje, semanas);
-    const t = proj.totais;
-    const nada = proj.semanas.every((s) => s.receber + s.pagar + s.receberPrevisto + s.pagarPrevisto === 0)
-      && proj.atraso.receber + proj.atraso.pagar + proj.atraso.receberPrevisto + proj.atraso.pagarPrevisto === 0;
-    const opcao = (n: number) => (
-      <Link
-        href={`/gestao/financeiro?tipo=${tipo}&visao=projecao${n === SEMANAS_MAX ? "" : `&semanas=${n}`}`}
-        aria-current={semanas === n ? "page" : undefined}
-        className={`rounded-full px-3.5 py-1.5 text-[.8rem] font-semibold transition focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${
-          semanas === n ? "bg-white text-[var(--primary-hover)] shadow-[var(--shadow-soft)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        }`}
-      >
-        {n} semanas
-      </Link>
-    );
-    return (
-      <>
-        {cabecalho}
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi rotulo={`A receber · ${semanas} semanas`} valor={brl(t.receber)} tom="verde"
-              detalhe={t.receberPrevisto > 0 ? `+ ${brl(t.receberPrevisto)} previsto` : "Só contas lançadas"} />
-            <Kpi rotulo={`A pagar · ${semanas} semanas`} valor={brl(t.pagar)}
-              detalhe={t.pagarPrevisto > 0 ? `+ ${brl(t.pagarPrevisto)} previsto` : "Só contas lançadas"} />
-            <Kpi rotulo="Saldo do período" valor={brl(t.saldo)} tom={t.saldo < 0 ? "perigo" : "verde"} detalhe="Entra menos sai, sem previsões" />
-            <Kpi rotulo="Com previsões" valor={brl(t.saldoComPrevistos)} tom={t.saldoComPrevistos < 0 ? "perigo" : "neutro"}
-              detalhe={gerencial ? "Despesas recorrentes previstas" : "Previsões em ativação"} />
-          </div>
-          <Cartao
-            titulo={`Caixa semana a semana · até ${dataBR(proj.fim)}`}
-            acao={<nav aria-label="Horizonte da projeção" className="flex gap-1 rounded-full bg-black/5 p-1">{opcao(SEMANAS_MIN)}{opcao(SEMANAS_MAX)}</nav>}
-          >
-            {nada ? (
-              <p className="text-[.85rem] text-[var(--text-muted)]">Nenhuma conta ou previsão nas próximas {semanas} semanas.</p>
-            ) : (
-              <ProjecaoSemanas proj={proj} comPrevistos={gerencial} />
-            )}
-          </Cartao>
-        </div>
-      </>
-    );
-  }
-
   /* ───────────────────────── Todas (a tela de sempre) ───────────────────────── */
   const semana = abertos.filter((t) => t.vencimento >= hoje && t.vencimento <= fim7);
   const proximas = abertos.filter((t) => t.vencimento > fim7);
@@ -439,7 +424,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
           detalhe={`${pagos.length} ${pagos.length === 1 ? "baixa" : "baixas"}`} />
       </div>
 
-      <Cartao titulo="Saldo projetado · próximos 30 dias" className="mb-5">
+      <Cartao titulo="Entradas e saídas · próximos 30 dias" className="mb-5">
         {totReceber === 0 && totPagar === 0 ? (
           <p className="text-[.85rem] text-[var(--text-muted)]">Nenhum título a vencer nos próximos 30 dias.</p>
         ) : (
@@ -454,7 +439,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
                 <p className="truncate text-[1.2rem] font-semibold tabular-nums text-[var(--text-primary)]" title={brl(totPagar)}>{brl(totPagar)}</p>
               </div>
               <div className="min-w-0">
-                <p className="text-[.74rem] font-medium text-[var(--text-muted)]">Saldo</p>
+                <p className="text-[.74rem] font-medium text-[var(--text-muted)]">Diferença</p>
                 <p className={`truncate text-[1.2rem] font-semibold tabular-nums ${saldo < 0 ? "text-[var(--danger)]" : "text-[var(--primary)]"}`} title={brl(saldo)}>{brl(saldo)}</p>
               </div>
             </div>
@@ -481,9 +466,9 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
             <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[.75rem] text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--primary)]" />A receber</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--danger)] opacity-70" />A pagar</span>
-              <span>Títulos vencidos não entram.</span>
-              <Link href={`/gestao/financeiro?tipo=${tipo}&visao=projecao`} className="font-semibold text-[var(--primary-hover)] underline-offset-2 hover:underline">
-                Projeção por semana
+              <span>Títulos vencidos não entram. Sem o saldo do banco: é o que entra menos o que sai.</span>
+              <Link href={`/gestao/financeiro?visao=projecao`} className="font-semibold text-[var(--primary-hover)] underline-offset-2 hover:underline">
+                Projeção com o saldo em caixa
               </Link>
             </p>
           </>
@@ -492,6 +477,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
 
       <form method="get" className="mb-5 rounded-3xl border border-[var(--border)] bg-white p-4 shadow-[var(--shadow-soft)] sm:p-5">
         <input type="hidden" name="tipo" value={tipo} />
+        <input type="hidden" name="visao" value="todas" />
         <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
           <div>
             <label htmlFor="f-centro" className={rotuloCampo}>Centro de custo</label>
@@ -510,7 +496,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
           </div>
           <div className="flex gap-2">
             <button type="submit" className={`${btnPrimario} flex-1`}><span className="text-[.85rem]">Filtrar</span></button>
-            {filtrado && <Link href={`/gestao/financeiro?tipo=${tipo}`} className={btnSecundario}>Limpar</Link>}
+            {filtrado && <Link href={`/gestao/financeiro?tipo=${tipo}&visao=todas`} className={btnSecundario}>Limpar</Link>}
           </div>
         </div>
         {filtrado && <p className="mt-3 text-[.78rem] text-[var(--text-muted)]">Filtro ativo nos totais e nas listas acima. O saldo projetado considera todos os títulos.</p>}
@@ -519,7 +505,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
       {nenhum ? (
         filtrado ? (
           <Vazio titulo="Nada encontrado neste filtro" texto="Ajuste o centro ou o período para ver outros títulos."
-            acao={<Link href={`/gestao/financeiro?tipo=${tipo}`} className={btnSecundario}>Limpar filtro</Link>} />
+            acao={<Link href={`/gestao/financeiro?tipo=${tipo}&visao=todas`} className={btnSecundario}>Limpar filtro</Link>} />
         ) : (
           <Vazio
             titulo={ehPagar ? "Nenhuma conta a pagar" : "Nenhuma conta a receber"}

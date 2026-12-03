@@ -19,7 +19,7 @@ const COLUNAS_TITULO = "tipo, valor, status, vencimento, data_baixa, valor_baixa
 const ATALHOS: { href: string; rotulo: string; icon: LucideIcon }[] = [
   { href: "/gestao/notas", rotulo: "Enviar nota", icon: FileUp },
   { href: "/gestao/maquinas", rotulo: "Abastecer", icon: Fuel },
-  { href: "/gestao/financeiro", rotulo: "Pagar", icon: Wallet },
+  { href: "/gestao/financeiro?tipo=pagar&visao=todas", rotulo: "Pagar", icon: Wallet },
   { href: "/gestao/financeiro/novo?tipo=receber", rotulo: "Receber", icon: HandCoins },
   { href: "/gestao/financeiro/novo", rotulo: "Lançar", icon: Plus },
   { href: "/gestao/fechamento", rotulo: "Fechar mês", icon: ClipboardCheck },
@@ -86,10 +86,10 @@ export default async function Inicio() {
   const grupo = (g: { qtd: number; total: number }, id: string, tom: Tom, acao: string, href: string, texto: (q: string) => string) => {
     if (g.qtd > 0) itens.push({ id, tom, texto: texto(String(g.qtd)), detalhe: brl(g.total), href, acao });
   };
-  grupo(venc.pagar.vencidos, "pv", "perigo", "Pagar", "/gestao/financeiro?tipo=pagar", (q) => `${q} ${q === "1" ? "conta a pagar vencida" : "contas a pagar vencidas"}`);
-  grupo(venc.pagar.aVencer, "pa", "alerta", "Ver contas", "/gestao/financeiro?tipo=pagar", (q) => `${q} ${q === "1" ? "conta a pagar vence" : "contas a pagar vencem"} em 7 dias`);
-  grupo(venc.receber.vencidos, "rv", "alerta", "Cobrar", "/gestao/financeiro?tipo=receber", (q) => `${q} ${q === "1" ? "conta a receber atrasada" : "contas a receber atrasadas"}`);
-  grupo(venc.receber.aVencer, "ra", "neutro", "Ver contas", "/gestao/financeiro?tipo=receber", (q) => `${q} ${q === "1" ? "conta a receber vence" : "contas a receber vencem"} em 7 dias`);
+  grupo(venc.pagar.vencidos, "pv", "perigo", "Pagar", "/gestao/financeiro?tipo=pagar&visao=vencidos", (q) => `${q} ${q === "1" ? "conta a pagar vencida" : "contas a pagar vencidas"}`);
+  grupo(venc.pagar.aVencer, "pa", "alerta", "Ver contas", "/gestao/financeiro?tipo=pagar&visao=todas", (q) => `${q} ${q === "1" ? "conta a pagar vence" : "contas a pagar vencem"} em 7 dias`);
+  grupo(venc.receber.vencidos, "rv", "alerta", "Cobrar", "/gestao/financeiro?tipo=receber&visao=vencidos", (q) => `${q} ${q === "1" ? "conta a receber atrasada" : "contas a receber atrasadas"}`);
+  grupo(venc.receber.aVencer, "ra", "neutro", "Ver contas", "/gestao/financeiro?tipo=receber&visao=todas", (q) => `${q} ${q === "1" ? "conta a receber vence" : "contas a receber vencem"} em 7 dias`);
   if (notas > 0) {
     itens.push({ id: "nf", tom: "alerta", texto: `${plural(notas, "nota a conferir", "notas a conferir")}`, detalhe: "Confira antes de lançar", href: "/gestao/notas", acao: "Conferir" });
   }
@@ -218,8 +218,8 @@ export default async function Inicio() {
       <section aria-labelledby="mes">
         <h2 id="mes" className="mb-3 text-[1.05rem] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">Neste mês</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kpi rotulo="Recebido" valor={financeiroAusente ? "—" : brl(caixa.entradas)} detalhe="Entrou no caixa" href="/gestao/financeiro?tipo=receber" />
-          <Kpi rotulo="Pago" valor={financeiroAusente ? "—" : brl(caixa.saidas)} detalhe="Saiu do caixa" href="/gestao/financeiro?tipo=pagar" />
+          <Kpi rotulo="Recebido" valor={financeiroAusente ? "—" : brl(caixa.entradas)} detalhe="Entrou no caixa" href="/gestao/financeiro?tipo=receber&visao=todas" />
+          <Kpi rotulo="Pago" valor={financeiroAusente ? "—" : brl(caixa.saidas)} detalhe="Saiu do caixa" href="/gestao/financeiro?tipo=pagar&visao=todas" />
           <Kpi rotulo="Saldo do mês" valor={financeiroAusente ? "—" : brl(caixa.saldo)} tom={tomSaldo} detalhe="Recebido menos pago" href="/gestao/fechamento" />
           <Kpi
             rotulo="Diesel"

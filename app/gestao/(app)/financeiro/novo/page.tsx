@@ -45,7 +45,7 @@ export default async function NovoLancamentoPage({
   }
 
   const centros = ((data ?? []) as unknown as CentroOpcao[]);
-  const voltar = <Link href={`/gestao/financeiro?tipo=${tipoInicial}`} className="text-[.85rem] font-semibold text-[var(--primary)] hover:underline">Voltar</Link>;
+  const voltar = <Link href={`/gestao/financeiro?tipo=${tipoInicial}&visao=todas`} className="text-[.85rem] font-semibold text-[var(--primary)] hover:underline">Voltar</Link>;
 
   // Sem a 183: o formulário de sempre (sem categoria), como está no ar.
   if (!gerencialAtivo) {

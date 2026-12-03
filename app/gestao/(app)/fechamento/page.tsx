@@ -75,8 +75,8 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
   const dieselReais = abast.reduce((s, a) => s + valorDiesel(a), 0);
 
   const pendencias: Pendencia[] = [
-    { id: "venc", texto: "Contas vencidas sem baixa", qtd: cont(vencidosQ), href: "/gestao/financeiro", acao: "Dar baixa" },
-    { id: "tsc", texto: "Contas sem centro de custo", qtd: cont(semCentroQ), href: "/gestao/financeiro", acao: "Classificar" },
+    { id: "venc", texto: "Contas vencidas sem baixa", qtd: cont(vencidosQ), href: "/gestao/financeiro?tipo=pagar&visao=vencidos", acao: "Dar baixa" },
+    { id: "tsc", texto: "Contas sem centro de custo", qtd: cont(semCentroQ), href: "/gestao/financeiro?visao=todas", acao: "Classificar" },
     { id: "asc", texto: "Abastecimentos sem centro de custo", qtd: abast.filter((a) => !a.centro_custo_id).length, href: "/gestao/maquinas", acao: "Classificar" },
     { id: "nf", texto: "Notas a conferir", qtd: cont(notasQ) + cont(notasLegQ), href: "/gestao/notas", acao: "Conferir" },
   ];

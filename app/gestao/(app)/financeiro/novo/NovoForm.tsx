@@ -162,7 +162,7 @@ function FormSimples({ centros, tipoInicial, hoje }: { centros: CentroOpcao[]; t
       </div>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Link href={`/gestao/financeiro?tipo=${tipo}`} className={btnSecundario}>Cancelar</Link>
+        <Link href={`/gestao/financeiro?tipo=${tipo}&visao=todas`} className={btnSecundario}>Cancelar</Link>
         <button type="submit" disabled={pendente} className={btnPrimario}>
           <span className="text-[.85rem]">{pendente ? "Salvando…" : n > 1 ? `Lançar ${n} parcelas` : "Salvar lançamento"}</span>
         </button>
@@ -435,7 +435,7 @@ function FormGerencial({ centros, tipoInicial, hoje, dados }: {
       </div>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Link href={`/gestao/financeiro?tipo=${tipo}`} className={btnSecundario}>Cancelar</Link>
+        <Link href={`/gestao/financeiro?tipo=${tipo}&visao=todas`} className={btnSecundario}>Cancelar</Link>
         <button type="submit" disabled={pendente || cats.length === 0} className={btnPrimario}>
           <span className="text-[.85rem]">{rotuloBotao}</span>
         </button>

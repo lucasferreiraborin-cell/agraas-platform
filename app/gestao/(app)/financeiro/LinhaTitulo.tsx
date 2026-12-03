@@ -21,6 +21,7 @@ export type Titulo = {
   contraparte_doc?: string | null;
   natureza?: string | null;
   centro_custo_id?: string | null;
+  bank_account_id?: string | null;
   fiscal_invoice_id?: string | null;
   fiscal_note_id?: string | null;
   notas?: string | null;
@@ -34,6 +35,9 @@ export type Titulo = {
 
 /** Quem lançou e quem deu (ou desfez) a baixa, já em texto ("Você em 30/11"). */
 export type Responsavel = { lancou?: string | null; baixou?: string | null };
+
+/** Conta bancária para a baixa (bank_accounts). Inativa só aparece no nome da baixa antiga. */
+export type ContaOpcao = { id: string; nome: string; ativo: boolean };
 
 const FORMAS = ["Pix", "Boleto", "Transferência", "Dinheiro", "Cartão"];
 
@@ -49,9 +53,12 @@ function prazo(venc: string, hoje: string): { texto: string; vencido: boolean } 
  * Uma conta na lista. `gerencial` = migration 183 aplicada: o desfazer pede o
  * motivo (vai para a auditoria). Previsão não tem baixa: o botão leva para
  * oficializar. Sem 183 e sem responsável, a linha é a mesma de antes.
+ * Baixa e conta bancária: sem conta cadastrada, igual a antes; com uma só,
+ * ela vem escolhida; com mais de uma, o produtor escolhe (ou "fora do banco").
  */
-export function LinhaTitulo({ t, hoje, voltar, gerencial = false, categoria, responsavel }: {
+export function LinhaTitulo({ t, hoje, voltar, gerencial = false, categoria, responsavel, contas = [] }: {
   t: Titulo; hoje: string; voltar: string; gerencial?: boolean; categoria?: string | null; responsavel?: Responsavel | null;
+  contas?: ContaOpcao[];
 }) {
   const pago = t.status === "pago";
   const previsto = t.status === "previsto";
@@ -59,6 +66,8 @@ export function LinhaTitulo({ t, hoje, voltar, gerencial = false, categoria, res
   const rotuloContraparte = t.contraparte_nome || (t.tipo === "pagar" ? "Fornecedor não informado" : "Cliente não informado");
   const verbo = t.tipo === "pagar" ? "pagamento" : "recebimento";
   const quem = [responsavel?.lancou ? `Lançada por ${responsavel.lancou}` : null, responsavel?.baixou ?? null].filter(Boolean).join(" · ");
+  const ativas = contas.filter((c) => c.ativo);
+  const contaDaBaixa = t.bank_account_id ? contas.find((c) => c.id === t.bank_account_id)?.nome ?? null : null;
 
   return (
     <li className={`py-3.5 first:pt-0 last:pb-0 ${previsto ? "border-l-2 border-dashed border-[var(--border-strong)] pl-3" : ""}`}>
@@ -73,7 +82,7 @@ export function LinhaTitulo({ t, hoje, voltar, gerencial = false, categoria, res
           </p>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[.78rem] text-[var(--text-muted)]">
             {pago ? (
-              <span>Baixa em {dataBR(t.data_baixa)}{t.forma_pagamento ? ` · ${t.forma_pagamento}` : ""} · venc. {dataBR(t.vencimento)}</span>
+              <span>Baixa em {dataBR(t.data_baixa)}{t.forma_pagamento ? ` · ${t.forma_pagamento}` : ""}{contaDaBaixa ? ` · ${contaDaBaixa}` : ""} · venc. {dataBR(t.vencimento)}</span>
             ) : previsto ? (
               <span>Previsto para {dataBR(t.vencimento)}{p.vencido ? " · data passou" : ""}</span>
             ) : (
@@ -143,7 +152,23 @@ export function LinhaTitulo({ t, hoje, voltar, gerencial = false, categoria, res
               <p className="mb-3 text-[.85rem] text-[var(--text-secondary)]">
                 Confirme os dados do {verbo}. Você pode desfazer depois.
               </p>
-              <div className="grid gap-3 sm:grid-cols-3">
+              {ativas.length === 1 && (
+                <p className="mb-3 text-[.8rem] text-[var(--text-muted)]">
+                  <input type="hidden" name="conta" value={ativas[0].id} />
+                  {t.tipo === "pagar" ? "Sai da conta" : "Entra na conta"} <span className="font-semibold text-[var(--text-secondary)]">{ativas[0].nome}</span>.
+                </p>
+              )}
+              <div className={`grid gap-3 ${ativas.length > 1 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+                {ativas.length > 1 && (
+                  <div>
+                    <label htmlFor={`c-${t.id}`} className={rotuloCampo}>{t.tipo === "pagar" ? "Sai da conta" : "Entra na conta"}</label>
+                    <select id={`c-${t.id}`} name="conta" required defaultValue="" className={campo}>
+                      <option value="" disabled>Escolha a conta</option>
+                      {ativas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                      <option value="fora">Fora do banco (dinheiro em mãos)</option>
+                    </select>
+                  </div>
+                )}
                 <div>
                   <label htmlFor={`d-${t.id}`} className={rotuloCampo}>Data</label>
                   <input id={`d-${t.id}`} name="data_baixa" type="date" required max={hoje} defaultValue={hoje} className={campo} />
