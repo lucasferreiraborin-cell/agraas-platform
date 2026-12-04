@@ -10,6 +10,7 @@ import {
 import { Cartao, EmAtivacao, Selo, Tabela, Titulo, Vazio, btnPrimario, td, th } from "../ui";
 import SeletorMes from "../fechamento/SeletorMes";
 import NovoCentroForm from "./NovoCentroForm";
+import { BarrasDivergentes } from "../barras";
 import { criarCentro } from "./actions";
 
 export const metadata: Metadata = { title: "Atividades" };
@@ -85,6 +86,30 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
         />
       ) : (
         <div className="space-y-6">
+          {/* 04/12/2026: margem por centro num olhar — barras para os dois lados do zero
+              (verde ganha, framboesa perde; o sinal está escrito no valor). */}
+          {r.linhas.some((l) => l.custo > 0 || l.receita > 0) && (
+            <Cartao titulo="Margem por centro no mês">
+              <BarrasDivergentes
+                rotulo={`Margem por centro de custo em ${mes}`}
+                formatar={(v) => (v > 0 ? `+${brl(v)}` : brl(v))}
+                linhas={[...r.linhas]
+                  .filter((l) => l.custo > 0 || l.receita > 0)
+                  .sort((x, y) => y.margem - x.margem)
+                  .map((l) => ({
+                    chave: l.centro.id,
+                    rotulo: l.centro.nome,
+                    detalhe: [ATIVIDADES.find((a) => a.codigo === l.centro.atividade)?.nome, l.porBase ? `${brl(l.porBase.valor)} por ${l.porBase.unidade}` : null]
+                      .filter(Boolean).join(" · "),
+                    valor: l.margem,
+                    dica: `Receita ${brl(l.receita)} · custo ${brl(l.custo)} · margem ${brl(l.margem)}`,
+                  }))}
+              />
+              <p className="mt-3 text-[.74rem] text-[var(--text-muted)]">
+                Margem = receita − custo do centro no mês. Passe o mouse para ver receita e custo.
+              </p>
+            </Cartao>
+          )}
           {SETORES.map((setor) => {
             const atividades = ATIVIDADES.filter((a) => a.setor === setor && porAtividade.has(a.codigo));
             if (atividades.length === 0) return null;

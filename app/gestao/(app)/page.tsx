@@ -10,9 +10,10 @@ import {
 import { Kpi, Selo } from "./ui";
 import { carregarContasBancarias, carregarTitulosFin } from "./financeiro/dados-painel";
 import {
-  blocosDeDias, estimarPorHistorico, janelaHistorico, periodoDoMes, projetarCaixa, saldoDasContas,
+  blocosDeDias, estimarPorHistorico, janelaHistorico, periodoDoMes, projetarCaixa, saldoDasContas, semanasDesde,
   type Camadas,
 } from "@/lib/gestao/caixa-projecao";
+import { MiniCaixa, type PontoCaixa } from "./graficos-gestao";
 
 const somaCamadas = (c: Camadas) => c.lancado + c.previsto + c.estimado;
 
@@ -72,6 +73,14 @@ export default async function Inicio() {
   const proj = projetarCaixa({ titulos: rTit.linhas, estimados, hoje, periodos: blocosDeDias(hoje, 30, 1), saldoInicial: saldoHoje });
   const p30 = proj.periodos[0];
   const projecaoOk = !rTit.erro && !!p30;
+  // Mini gráfico do cartão: as próximas 8 semanas, pela mesma projeção.
+  const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  const semanas = projecaoOk
+    ? projetarCaixa({ titulos: rTit.linhas, estimados, hoje, periodos: semanasDesde(hoje, 8), saldoInicial: saldoHoje }).periodos
+    : [];
+  const pontosCaixa: PontoCaixa[] = semanas.map((p) => ({
+    chave: p.inicio, rotulo: ddmm(p.inicio), titulo: `Semana de ${ddmm(p.inicio)} a ${ddmm(p.fim)}`, saldo: p.saldo,
+  }));
   // Só convida a configurar quando a tabela existe e o cliente ainda não tem nenhum centro.
   const semConfiguracao = !centrosQ.error && centrosQ.count === 0;
 
@@ -168,6 +177,17 @@ export default async function Inicio() {
           {financeiroAusente || !projecaoOk ? "—" : brl(saldo30)}
         </p>
         <p className="mt-4 max-w-xl text-[.95rem] leading-snug text-white/90">{frase}</p>
+        {!financeiroAusente && pontosCaixa.length >= 2 && (
+          <div className="mt-5">
+            <p className="mb-1 text-[.72rem] text-white/70">
+              {saldoHoje != null ? "Saldo nas próximas 8 semanas" : "Entradas menos saídas, acumulado nas próximas 8 semanas"}
+            </p>
+            <MiniCaixa
+              pontos={pontosCaixa}
+              descricao={`${saldoHoje != null ? "Saldo previsto" : "Entradas menos saídas acumulado"} semana a semana: de ${brl(pontosCaixa[0].saldo)} a ${brl(pontosCaixa[pontosCaixa.length - 1].saldo)}.`}
+            />
+          </div>
+        )}
         {!financeiroAusente && projecaoOk && (
           <dl className={`mt-6 grid gap-3 border-t border-white/15 pt-5 ${saldoHoje != null ? "grid-cols-3" : "grid-cols-2"}`}>
             {saldoHoje != null && (

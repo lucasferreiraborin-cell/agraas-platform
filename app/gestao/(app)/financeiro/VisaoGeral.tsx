@@ -10,6 +10,7 @@ import {
   mesAteHojeComparado, periodosComparados, textoVariacao, variacao, type Faixa,
 } from "@/lib/gestao/financeiro-painel";
 import { BotaoLink, Cartao, EmAtivacao, Kpi, Vazio } from "../ui";
+import { BarraComposicao, tomComposicao } from "../barras";
 import { carregarCategorias } from "./dados";
 import { carregarContasBancarias, carregarTitulosFin } from "./dados-painel";
 import { GraficoFluxo, type PontoFluxo } from "./graficos";
@@ -393,21 +394,49 @@ export async function VisaoGeral({ ctx, hoje, periodo: periodoParam, estimativa:
               <p className="text-[.85rem] text-[var(--text-muted)]">Nenhuma conta a pagar em {cmp.rotulo}.</p>
             ) : (
               <>
-                <p className="mb-4 text-[.8rem] text-[var(--text-secondary)]">
-                  Contas a pagar de <span className="font-semibold text-[var(--text-primary)]">{cmp.rotulo}</span>, pagas ou não:{" "}
-                  <span className="font-semibold tabular-nums text-[var(--text-primary)]">{brl(gastos.total)}</span>{" "}
-                  <Delta v={variacao(gastos.total, gastos.totalAnterior)} ruimQuandoSobe />
-                  <span className="text-[var(--text-muted)]"> · comparado com {cmp.rotuloAnterior} ({brl(gastos.totalAnterior)})</span>
-                </p>
+                {/* 04/12/2026: total em destaque + barra de composição (inspiração: custo
+                    realizado da Aegro, na forma que o guia de dataviz aprova — barra fina em
+                    tons de uma cor, na ordem da lista; nome e valor ficam no texto). */}
+                <div className="mb-5">
+                  <p className="text-[.78rem] text-[var(--text-secondary)]">
+                    Contas a pagar de <span className="font-semibold text-[var(--text-primary)]">{cmp.rotulo}</span>, pagas ou não
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-[1.7rem] font-semibold tracking-[-0.02em] tabular-nums text-[var(--text-primary)]">{brl(gastos.total)}</span>
+                    <Delta v={variacao(gastos.total, gastos.totalAnterior)} ruimQuandoSobe />
+                  </p>
+                  <p className="text-[.74rem] text-[var(--text-muted)]">comparado com {cmp.rotuloAnterior} ({brl(gastos.totalAnterior)})</p>
+                  <div className="mt-3">
+                    <BarraComposicao
+                      rotulo={`Composição das contas a pagar de ${cmp.rotulo} por grupo`}
+                      partes={[
+                        ...gastos.grupos.map((g) => ({ chave: g.grupo, valor: g.valor, titulo: `${g.grupo}: ${brl(g.valor)}` })),
+                        ...(gastos.semCategoria ? [{ chave: "sem", valor: gastos.semCategoria.valor, titulo: `Sem categoria: ${brl(gastos.semCategoria.valor)}` }] : []),
+                      ]}
+                    />
+                  </div>
+                </div>
                 <ul className="space-y-4">
-                  {gastos.grupos.map((g) => (
+                  {gastos.grupos.map((g, gi) => (
                     <li key={g.grupo}>
                       <Link
                         href={hrefLista({ tipo: "pagar", status: "real", base: "venc", de: cmp.atual.inicio, ate: cmp.atual.fim, grupo: g.grupo, titulo: `${g.grupo} · ${cmp.rotulo}` })}
                         className="block rounded-xl px-2 py-1.5 transition hover:bg-[var(--surface-soft)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
                       >
                         <div className="flex items-baseline justify-between gap-3">
-                          <span className="min-w-0 truncate text-[.88rem] font-semibold text-[var(--text-primary)]">{g.grupo}</span>
+                          <span className="inline-flex min-w-0 items-center gap-2">
+                            {/* Mesmo tom da parte na barra acima: índice entre as partes com valor. */}
+                            {(() => {
+                              const positivos = gastos.grupos.filter((x) => x.valor > 0);
+                              const i = positivos.findIndex((x) => x.grupo === g.grupo);
+                              const n = positivos.length + (gastos.semCategoria && gastos.semCategoria.valor > 0 ? 1 : 0);
+                              return <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: i >= 0 ? tomComposicao(i, n) : "transparent", outline: i >= 0 ? undefined : "1px solid var(--border-strong)" }} />;
+                            })()}
+                            <span className="truncate text-[.88rem] font-semibold text-[var(--text-primary)]">{g.grupo}</span>
+                            {gastos.total > 0 && g.valor > 0 && (
+                              <span className="shrink-0 text-[.74rem] tabular-nums text-[var(--text-muted)]">{Math.round((g.valor / gastos.total) * 100)}%</span>
+                            )}
+                          </span>
                           <span className="shrink-0 text-right">
                             <span className="text-[.88rem] font-semibold tabular-nums text-[var(--text-primary)]">{brl(g.valor)}</span>{" "}
                             <Delta v={g.variacao} ruimQuandoSobe />

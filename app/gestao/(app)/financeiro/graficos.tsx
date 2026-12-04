@@ -41,7 +41,9 @@ const COMPACTO = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFr
 const eixo = (v: number) => (v === 0 ? "0" : COMPACTO.format(v));
 
 const VERDE = "var(--primary)";
-const VERMELHO = "var(--danger)";
+// 04/12/2026: framboesa validado contra o verde (daltonismo, com reforço de posição:
+// saída fica abaixo do zero). O vermelho #d64545 reprovou (ΔE 4,8 deutan).
+const VERMELHO = "#b4235f";
 const TINTA = "var(--text-primary)";
 
 type Dado = PontoFluxo & { saidasNeg: number; saidasClaroNeg: number };
@@ -134,7 +136,7 @@ export function GraficoFluxo({ pontos, rotulos, altura = 300, descricao }: {
       </div>
       <figcaption className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[.75rem] text-[var(--text-muted)]">
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-[var(--primary)]" />Entradas</span>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-[var(--danger)] opacity-80" />Saídas</span>
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px] opacity-80" style={{ background: VERMELHO }} />Saídas</span>
         {temSolido && temClaro && (
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-[var(--text-muted)] opacity-30" />Tom claro: {rotulos.claro.toLowerCase()}

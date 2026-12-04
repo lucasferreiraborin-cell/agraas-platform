@@ -9,6 +9,20 @@
 
 ---
 
+## 04/12/2026 — gráficos novos no Gestão
+
+- Pedido do Lucas: melhorar os gráficos usando a inspiração das outras plataformas (custo
+  realizado da Aegro: total + composição; BI da CHB: comparações e barras rotuladas), no estilo
+  do Gestão e validado pelo guia de visualização (cores testadas por script para daltonismo).
+- **Novos:** total + barra de composição em "Para onde vai o dinheiro" (com % por grupo);
+  **margem por centro** nos dois lados do zero (Atividades); **mini gráfico do caixa** das
+  próximas 8 semanas no cartão do Início; **diesel por máquina** nos últimos 30 dias em R$
+  (Máquinas, com "consumo alto" escrito); **receita × custo × resultado** mês a mês (Resultado).
+- **Cores:** verde da marca (ganho/entrada) × framboesa `#b4235f` (perda/saída), sempre com
+  reforço de posição e sinal; o vermelho `#d64545` reprovou para daltonismo (ΔE 4,8) e saiu
+  também do gráfico de caixa. Composição em tons de uma cor só (paleta de várias cores
+  reprovou em todas as vizinhanças possíveis).
+
 ## 04/12/2026 — demo pronta para o Felippe explorar sozinho
 
 - **Início e Financeiro mostravam números diferentes para "30 dias"** (−R$ 48.410 × −R$ 22.186):

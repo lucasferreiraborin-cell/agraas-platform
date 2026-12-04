@@ -8,6 +8,7 @@ import { EmAtivacao, Vazio, btnSecundario, campo } from "../ui";
 import { carregarCategorias } from "./dados";
 import { carregarCentrosFin, carregarConsumo, carregarTitulosFin } from "./dados-painel";
 import { hrefLista } from "./links";
+import { GraficoResultadoMensal, type PontoResultado } from "../graficos-gestao";
 import { OPCOES_MESES, lerFiltroResultado, lerParametrosResultado, type BuscaResultado } from "./resultado-parametros";
 
 /** Resultado gerencial mês a mês (Financeiro 2.0). Valores calculados no servidor. */
@@ -167,6 +168,24 @@ export async function VisaoResultado({ ctx, hoje, sp }: {
             </h2>
             <p className="text-[.76rem] text-[var(--text-muted)]">{filtro.rotulo} · valores em R$ · toque num número para ver as contas</p>
           </div>
+          {/* 04/12/2026: receita × custo × resultado mês a mês, um eixo só, antes da tabela. */}
+          {(() => {
+            const linha = (id: string) => demo.linhas.find((l) => l.id === id);
+            const rec = linha("receitas"), cus = linha("custos"), res = linha("resultado-operacional");
+            if (!rec || !cus || !res) return null;
+            const pontos: PontoResultado[] = meses.map((m, i) => ({
+              chave: m, rotulo: rotuloMes(m), titulo: `${rotuloMes(m, true)}${m === hojeMes ? " · mês em curso" : ""}`,
+              receita: rec.valores[i] ?? 0, custo: cus.valores[i] ?? 0, resultado: res.valores[i] ?? 0,
+            }));
+            return (
+              <div className="border-b border-[var(--border)] px-4 py-5 sm:px-6">
+                <GraficoResultadoMensal
+                  pontos={pontos}
+                  descricao={`Receita, custo e resultado operacional de ${rotuloMes(meses[0], true)} a ${rotuloMes(meses[meses.length - 1], true)}. Os números estão na tabela abaixo.`}
+                />
+              </div>
+            );
+          })()}
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-0 text-[.8rem] tabular-nums" style={{ minWidth: 220 + 92 * (meses.length + 2) }}>
               <caption className="sr-only">Resultado gerencial mês a mês, com total e percentual da receita</caption>

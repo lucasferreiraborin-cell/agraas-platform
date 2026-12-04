@@ -10,6 +10,7 @@ import {
   ORIGEM_NOME, TIPO_MAQUINA,
 } from "./dados";
 import { FormAbastecimento } from "./FormAbastecimento";
+import { BarrasRanking } from "../barras";
 import { FormMaquina } from "./FormMaquina";
 
 export const metadata = { title: "Máquinas e diesel" };
@@ -60,6 +61,18 @@ export default async function MaquinasPage() {
   const analise = analisarDiesel({ comprasDiesel: compras, abastecimentos }, medidores);
   const doMes = abastecimentos.filter((a) => a.data >= inicio && a.data <= fim);
   const custoMes = custoDe(doMes, analise.precoMedio);
+
+  // 04/12/2026: diesel por máquina nos últimos 30 dias, em R$ (mesma unidade para
+  // todas: consumo médio não entra porque trator é L/h e caminhonete é km/L).
+  const ultimos30 = abastecimentos.filter((a) => a.data >= corteAlerta && a.data <= hoje);
+  const dieselPorMaquina = maquinas
+    .map((m) => {
+      const c = custoDe(ultimos30.filter((a) => a.maquina_id === m.id), analise.precoMedio);
+      const alto = analise.porMaquina.get(m.id)?.intervalos.some((i) => i.foraDoPadrao && i.data >= corteAlerta) ?? false;
+      return { m, custo: c.custo, litros: c.litros, alto };
+    })
+    .filter((x) => x.custo > 0 || x.litros > 0)
+    .sort((a, b) => b.custo - a.custo || b.litros - a.litros);
 
   const nomeMaquina = new Map(maquinas.map((m) => [m.id, m.nome]));
   const nomeCentro = new Map(centros.map((c) => [c.id, c.nome]));
@@ -147,6 +160,23 @@ export default async function MaquinasPage() {
             </Cartao>
           )}
         </div>
+
+        {dieselPorMaquina.length > 0 && (
+          <Cartao titulo="Diesel nos últimos 30 dias, por máquina">
+            <BarrasRanking
+              rotulo="Custo do diesel abastecido por máquina nos últimos 30 dias"
+              linhas={dieselPorMaquina.map(({ m, custo, litros: l, alto }) => ({
+                chave: m.id,
+                rotulo: m.nome,
+                detalhe: TIPO_MAQUINA[m.tipo] ?? m.tipo,
+                valor: custo > 0 ? custo : l,
+                texto: custo > 0 ? `${brl(custo)} · ${litros(l)}` : litros(l),
+                destaque: alto ? "Consumo alto" : undefined,
+                href: `/gestao/maquinas/${m.id}`,
+              }))}
+            />
+          </Cartao>
+        )}
 
         <Cartao titulo="Máquinas">
           {maquinas.length === 0 ? (
