@@ -122,6 +122,14 @@ marketplace, caso da FSJBE, números de mercado e a seção regulatória.
 `.claude/skills/agraas-fsjbe-guard` ainda diz "100% pecuária bovina". **Padrão:** segue
 valendo o CLAUDE.md (D-13); o guard só é reescrito com o ok do Lucas.
 
+### D-19 · Banco SEM cópia de segurança automática *(04/12) — crítico*
+Conferido pela Management API em 04/12: **0 cópias de segurança** e recuperação ponto a ponto
+desligada (projeto no plano gratuito). Um erro grave ou exclusão acidental não tem volta —
+inclusive os 1.810 animais reais da FSJBE. **Bloqueia** o onboarding financeiro de cliente
+real. **Proposta:** plano Pro da Supabase (cópia diária, 7 dias de retenção; preço público,
+conferir na página de planos). Paliativo feito: cópia manual da fazenda demo (só leitura).
+**Padrão sem resposta:** não colocar dado financeiro real antes disso.
+
 ### D-18 · Custo de IA *(03/12)*
 Modelo em planilha (Desktop\Agraas). ~R$ 18 por fazenda/mês na fazenda média
 (PREMISSA de volume); hoje ~R$ 31/mês (só o cartão diário do painel, 9 clientes).
