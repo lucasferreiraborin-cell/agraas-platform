@@ -15,6 +15,11 @@ import { FormMaquina } from "./FormMaquina";
 export const metadata = { title: "Máquinas e diesel" };
 
 const litros = (v: number) => `${num(v)} L`;
+
+// 04/12/2026: o quadro "Tag de abastecimento — em integração" fica oculto até a integração
+// com a tag do parceiro de hardware estar ativa (recurso que não funciona não aparece para
+// quem está avaliando). Trocar para true quando a integração entrar no ar.
+const MOSTRAR_TAG_ABASTECIMENTO = false;
 const linkMaquina = "font-semibold text-[var(--primary-hover)] underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
 
 export default async function MaquinasPage() {
@@ -117,8 +122,8 @@ export default async function MaquinasPage() {
           <Kpi rotulo="Comprado × abastecido" valor={kpiConferencia.valor} detalhe={kpiConferencia.detalhe} tom={kpiConferencia.tom} />
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Cartao titulo="Registrar abastecimento" className="scroll-mt-4 lg:col-span-2">
+        <div className={`grid gap-6 ${MOSTRAR_TAG_ABASTECIMENTO ? "lg:grid-cols-3" : ""}`}>
+          <Cartao titulo="Registrar abastecimento" className={`scroll-mt-4 ${MOSTRAR_TAG_ABASTECIMENTO ? "lg:col-span-2" : ""}`}>
             <div id="abastecer" className="scroll-mt-24" />
             {maquinas.length === 0 ? (
               <p className="text-[.9rem] text-[var(--text-muted)]">Cadastre a primeira máquina abaixo para começar a registrar.</p>
@@ -132,13 +137,15 @@ export default async function MaquinasPage() {
             )}
           </Cartao>
 
-          <Cartao titulo="Tag de abastecimento">
-            <Selo>Em integração</Selo>
-            <p className="mt-3 text-[.88rem] leading-relaxed text-[var(--text-secondary)]">
-              Os abastecimentos poderão entrar sozinhos pela tag do parceiro de hardware, sem digitar no celular.
-              A integração ainda não está ativa: hoje o registro é manual ou por planilha.
-            </p>
-          </Cartao>
+          {MOSTRAR_TAG_ABASTECIMENTO && (
+            <Cartao titulo="Tag de abastecimento">
+              <Selo>Em integração</Selo>
+              <p className="mt-3 text-[.88rem] leading-relaxed text-[var(--text-secondary)]">
+                Os abastecimentos poderão entrar sozinhos pela tag do parceiro de hardware, sem digitar no celular.
+                A integração ainda não está ativa: hoje o registro é manual ou por planilha.
+              </p>
+            </Cartao>
+          )}
         </div>
 
         <Cartao titulo="Máquinas">

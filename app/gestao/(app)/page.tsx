@@ -8,6 +8,13 @@ import {
   type AbastecimentoRow, type TituloRow,
 } from "@/lib/gestao/resultado";
 import { Kpi, Selo } from "./ui";
+import { carregarContasBancarias, carregarTitulosFin } from "./financeiro/dados-painel";
+import {
+  blocosDeDias, estimarPorHistorico, janelaHistorico, periodoDoMes, projetarCaixa, saldoDasContas,
+  type Camadas,
+} from "@/lib/gestao/caixa-projecao";
+
+const somaCamadas = (c: Camadas) => c.lancado + c.previsto + c.estimado;
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +38,7 @@ export default async function Inicio() {
   const mes = limitesDoMes(hoje);
   const desdeDiesel = [mes.inicio, somaDias(hoje, -34)].sort()[0];
 
-  const [abertosQ, pagosQ, semCentroQ, abastQ, abastSemCentroQ, notasQ, notasLegQ, prox30Q, centrosQ] = await Promise.all([
+  const [abertosQ, pagosQ, semCentroQ, abastQ, abastSemCentroQ, notasQ, notasLegQ, rContas, centrosQ] = await Promise.all([
     supabase.from("titulos_financeiros").select(COLUNAS_TITULO)
       .eq("client_id", clientId).eq("status", "aberto").lte("vencimento", somaDias(hoje, 7)).limit(1000),
     supabase.from("titulos_financeiros").select(COLUNAS_TITULO)
@@ -48,11 +55,23 @@ export default async function Inicio() {
       .eq("client_id", clientId).eq("status", "pending_review"),
     supabase.from("fiscal_notes").select("id", { count: "exact", head: true })
       .eq("client_id", clientId).eq("status", "pendente"),
-    supabase.from("titulos_financeiros").select("tipo, valor")
-      .eq("client_id", clientId).eq("status", "aberto")
-      .gte("vencimento", hoje).lte("vencimento", somaDias(hoje, 30)).limit(2000),
+    carregarContasBancarias(supabase, clientId),
     supabase.from("centros_custo").select("id", { count: "exact", head: true }).eq("client_id", clientId),
   ]);
+
+  // 04/12/2026: o cartão do topo usa a MESMA projeção da Visão geral do Financeiro
+  // (saldo do banco quando informado + contas lançadas + previsões + estimativa).
+  // Antes era só "a receber − a pagar" dos próximos 30 dias, chamado de "saldo":
+  // o Início dizia −R$ 48.410 e o Financeiro −R$ 22.186 para a mesma pergunta.
+  const datasSaldo = rContas.contas.map((c) => c.saldo_em).filter((d): d is string => !!d);
+  const desdeTitulos = [janelaHistorico(hoje).inicio, ...datasSaldo].sort()[0];
+  const rTit = await carregarTitulosFin(supabase, clientId, desdeTitulos);
+  const caixaBanco = saldoDasContas(rContas.comSaldo ? rContas.contas : [], rTit.linhas, hoje);
+  const saldoHoje = caixaBanco.informado ? caixaBanco.total : null;
+  const estimados = rTit.gerencial ? estimarPorHistorico(rTit.linhas, hoje, periodoDoMes(hoje, 6).fim) : [];
+  const proj = projetarCaixa({ titulos: rTit.linhas, estimados, hoje, periodos: blocosDeDias(hoje, 30, 1), saldoInicial: saldoHoje });
+  const p30 = proj.periodos[0];
+  const projecaoOk = !rTit.erro && !!p30;
   // Só convida a configurar quando a tabela existe e o cliente ainda não tem nenhum centro.
   const semConfiguracao = !centrosQ.error && centrosQ.count === 0;
 
@@ -70,10 +89,11 @@ export default async function Inicio() {
   const dieselLitros = doMes.reduce((s, a) => s + toNum(a.litros), 0);
   const diesel = alertaDiesel(abast, hoje);
 
-  const prox30 = (prox30Q.error ? [] : prox30Q.data ?? []) as unknown as { tipo: string; valor: number | string }[];
-  const aReceber30 = prox30.filter((t) => t.tipo === "receber").reduce((x, t) => x + toNum(t.valor), 0);
-  const aPagar30 = prox30.filter((t) => t.tipo === "pagar").reduce((x, t) => x + toNum(t.valor), 0);
-  const saldo30 = aReceber30 - aPagar30;
+  // Entra e sai nos próximos 30 dias, com o que já venceu e não foi baixado (entra no início),
+  // exatamente como a projeção soma: saldo30 = saldo de hoje (ou 0) + entra − sai.
+  const aReceber30 = projecaoOk ? somaCamadas(proj.atraso.entra) + somaCamadas(p30.entra) : 0;
+  const aPagar30 = projecaoOk ? somaCamadas(proj.atraso.sai) + somaCamadas(p30.sai) : 0;
+  const saldo30 = projecaoOk ? p30.saldo : 0;
   const pagarSemana = venc.pagar.aVencer.total;
   const pagarVencido = venc.pagar.vencidos.total;
 
@@ -140,22 +160,39 @@ export default async function Inicio() {
       )}
 
       <section aria-labelledby="saldo" className="rounded-3xl bg-[linear-gradient(160deg,var(--sidebar)_0%,var(--sidebar-2)_100%)] p-6 text-white shadow-[var(--shadow-green)] sm:p-8">
-        <h1 id="saldo" className="text-[.85rem] font-medium text-white/80">Saldo previsto em 30 dias</h1>
-        <p className="mt-2 truncate text-[2.4rem] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-[3.2rem]" title={financeiroAusente ? "" : brl(saldo30)}>
-          {financeiroAusente ? "—" : brl(saldo30)}
+        {/* Sem saldo do banco informado, o número não é "saldo": é entradas − saídas. */}
+        <h1 id="saldo" className="text-[.85rem] font-medium text-white/80">
+          {saldoHoje != null ? "Saldo previsto em 30 dias" : "Próximos 30 dias: entradas menos saídas"}
+        </h1>
+        <p className="mt-2 truncate text-[2.4rem] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-[3.2rem]" title={financeiroAusente || !projecaoOk ? "" : brl(saldo30)}>
+          {financeiroAusente || !projecaoOk ? "—" : brl(saldo30)}
         </p>
         <p className="mt-4 max-w-xl text-[.95rem] leading-snug text-white/90">{frase}</p>
-        {!financeiroAusente && (
-          <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-white/15 pt-5">
+        {!financeiroAusente && projecaoOk && (
+          <dl className={`mt-6 grid gap-3 border-t border-white/15 pt-5 ${saldoHoje != null ? "grid-cols-3" : "grid-cols-2"}`}>
+            {saldoHoje != null && (
+              <div className="min-w-0">
+                <dt className="text-[.74rem] text-white/75">Saldo hoje</dt>
+                <dd className="mt-0.5 truncate text-[1.1rem] font-semibold tabular-nums">{brl(saldoHoje)}</dd>
+              </div>
+            )}
             <div className="min-w-0">
-              <dt className="text-[.74rem] text-white/75">A receber</dt>
+              <dt className="text-[.74rem] text-white/75">Entra</dt>
               <dd className="mt-0.5 truncate text-[1.1rem] font-semibold tabular-nums">{brl(aReceber30)}</dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-[.74rem] text-white/75">A pagar</dt>
+              <dt className="text-[.74rem] text-white/75">Sai</dt>
               <dd className="mt-0.5 truncate text-[1.1rem] font-semibold tabular-nums">{brl(aPagar30)}</dd>
             </div>
           </dl>
+        )}
+        {!financeiroAusente && projecaoOk && saldoHoje == null && (
+          <p className="mt-4 text-[.82rem] text-white/80">
+            Informe o saldo das suas contas para ver o saldo previsto.{" "}
+            <Link href="/gestao/financeiro/contas" className="font-semibold text-white underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-white">
+              Informar saldo
+            </Link>
+          </p>
         )}
         <Link href="/gestao/financeiro" className="mt-5 inline-flex items-center gap-1.5 rounded-full text-[.85rem] font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
           Ver contas <span aria-hidden>→</span>

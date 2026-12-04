@@ -9,6 +9,18 @@
 
 ---
 
+## 04/12/2026 — demo pronta para o Felippe explorar sozinho
+
+- **Início e Financeiro mostravam números diferentes para "30 dias"** (−R$ 48.410 × −R$ 22.186):
+  o Início fazia só "a receber − a pagar" e chamava de saldo. Agora usa a mesma projeção da
+  Visão geral (saldo do banco quando informado + contas + previsões + estimativa + vencidas no
+  início). Sem saldo de banco, o cartão diz "Próximos 30 dias: entradas menos saídas" e convida
+  a informar o saldo.
+- **Máquinas:** quadro "Tag de abastecimento — em integração" oculto até a integração existir
+  (`MOSTRAR_TAG_ABASTECIMENTO`); o formulário de abastecimento ocupa a largura toda.
+- **Cópia da fazenda demo** (só leitura, 57 tabelas, fora do repositório) antes de entregar o
+  acesso, para restaurar depois. Achado: os 2 anúncios do marketplace público são da demo.
+
 ## 03/12/2026 — deploy, acesso e GEO
 
 - **"O deploy não roda liso" — causa achada e corrigida.** Havia duas esteiras de deploy: a
