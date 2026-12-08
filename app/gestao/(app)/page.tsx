@@ -213,7 +213,9 @@ export default async function Inicio() {
             </div>
           </dl>
         )}
-        {!financeiroAusente && projecaoOk && saldoHoje == null && (
+        {/* 08/12/2026: só convida a informar o saldo quando o saldo por conta está ligado (186);
+            antes disso o link levava a uma tela "em ativação". */}
+        {!financeiroAusente && projecaoOk && saldoHoje == null && rContas.comSaldo && (
           <p className="mt-4 text-[.82rem] text-white/80">
             Informe o saldo das suas contas para ver o saldo previsto.{" "}
             <Link href="/gestao/financeiro/contas" className="font-semibold text-white underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-white">

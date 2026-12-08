@@ -45,6 +45,9 @@
   número ("R$ 189,7 mi / l") — agora empilham, com o valor inteiro; o seletor de mês de Atividades
   e Fechamento cortava o ano — no celular vira "← dezembro de 2026 →". Sem rolagem lateral nas telas
   conferidas.
+- **Saldo bancário sem beco sem saída:** enquanto o saldo por conta não estiver ligado (186, espera
+  ordem do Lucas), o Início não oferece mais "Informar saldo" (levava a uma tela "em ativação"), e a
+  tela de contas deixou de prometer "libera em instantes".
 - **Em aberto (técnico, sem efeito na demo):** confirmar a entrada no estoque marca como validada só a
   nota da tabela antiga; o detalhe de nota estocada em parte mostra o valor cheio (com nota de rodapé);
   a exportação "Seus dados" e Operações ainda usam litros × preço.

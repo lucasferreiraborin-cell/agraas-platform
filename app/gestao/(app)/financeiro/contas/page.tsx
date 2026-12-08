@@ -17,7 +17,7 @@ const AVISOS: Record<string, string> = {
   criada: "Conta cadastrada.",
   atualizada: "Dados da conta atualizados.",
   saldo: "Saldo atualizado. A projeção de caixa já parte dele.",
-  "sem-saldo": "Conta cadastrada. O saldo por conta ainda está em ativação: informe-o de novo em instantes.",
+  "sem-saldo": "Conta cadastrada. O saldo por conta ainda está em ativação: informe-o quando a ativação terminar.",
   desativada: "Conta desativada. Ela sai do saldo em caixa e da baixa; as baixas antigas continuam ligadas a ela.",
   reativada: "Conta reativada.",
 };
@@ -197,7 +197,7 @@ export default async function ContasBancariasPage({ searchParams }: { searchPara
       {erro && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[.85rem] text-red-700">{erro}</p>}
       {!rContas.comSaldo && (
         <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[.84rem] text-amber-900">
-          O saldo por conta está em ativação. Você já pode cadastrar as contas; o campo de saldo libera em instantes.
+          O saldo por conta está em ativação. Você já pode cadastrar as contas; o campo de saldo libera quando a ativação terminar.
         </p>
       )}
 
