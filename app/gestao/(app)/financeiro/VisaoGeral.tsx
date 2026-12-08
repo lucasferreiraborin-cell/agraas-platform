@@ -20,9 +20,6 @@ import { hrefLista, hrefVisao } from "./links";
 
 const BRL0 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const brl0 = (v: number) => BRL0.format(Math.round(v));
-// Celular (390 px): três cartões lado a lado não cabem "−R$ 28.410" — vai em formato curto ("−R$ 28,4 mil").
-const BRL_CURTO = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 });
-const brlCurto = (v: number) => BRL_CURTO.format(Math.round(v));
 const curta = (iso: string) => dataBR(iso).slice(0, 5);
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 const PCT = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
@@ -258,17 +255,18 @@ export async function VisaoGeral({ ctx, hoje, periodo: periodoParam, estimativa:
               </>
             )}
           </div>
-          <dl className="grid grid-cols-3 gap-2 sm:gap-3 lg:w-[58%] lg:shrink-0">
+          {/* 08/12/2026: no celular os três períodos empilham (rótulo à esquerda, valor inteiro à
+              direita); lado a lado, ~76 px por cartão partiam o número ("R$ 189,7 mi / l"). */}
+          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3 lg:w-[58%] lg:shrink-0">
             {proj.periodos.map((p, i) => {
               const dias = (i + 1) * 30;
               return (
-                <div key={p.fim} className="min-w-0 rounded-2xl bg-[var(--surface-soft)] p-3 ring-1 ring-[var(--border)] sm:p-4">
+                <div key={p.fim} className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-3 rounded-2xl bg-[var(--surface-soft)] px-4 py-3 ring-1 ring-[var(--border)] sm:block sm:p-4">
                   <dt className="text-[.72rem] font-medium text-[var(--text-muted)]">Em {dias} dias</dt>
-                  <dd className={`mt-1 text-[.88rem] font-semibold leading-tight tracking-[-0.01em] [overflow-wrap:anywhere] sm:truncate sm:text-[1.25rem] ${p.saldo < 0 ? "text-[var(--danger)]" : "text-[var(--text-primary)]"}`} title={brl(p.saldo)}>
-                    <span className="sm:hidden">{brlCurto(p.saldo)}</span>
-                    <span className="hidden sm:inline">{brl0(p.saldo)}</span>
+                  <dd className={`col-start-2 row-span-2 row-start-1 whitespace-nowrap text-[1.05rem] font-semibold leading-tight tracking-[-0.01em] tabular-nums sm:mt-1 sm:truncate sm:text-[1.25rem] ${p.saldo < 0 ? "text-[var(--danger)]" : "text-[var(--text-primary)]"}`} title={brl(p.saldo)}>
+                    {brl0(p.saldo)}
                   </dd>
-                  <dd className="mt-0.5 text-[.7rem] text-[var(--text-muted)]">até {curta(p.fim)}</dd>
+                  <dd className="col-start-1 row-start-2 mt-0.5 text-[.7rem] text-[var(--text-muted)]">até {curta(p.fim)}</dd>
                 </div>
               );
             })}

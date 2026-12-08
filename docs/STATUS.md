@@ -41,12 +41,17 @@
   contradizia as pendências do Fechamento ("nenhuma conta sem centro"). Agora é a linha "Perdas e
   ajustes do estoque" em Atividades, Fechamento e no pacote do contador; o total do mês não muda.
   O Fechamento ganhou a linha "Total do mês" na tabela por centro.
+- **Celular (conferido em 390 px):** os cartões "Em 30 / 60 / 90 dias" da Visão geral partiam o
+  número ("R$ 189,7 mi / l") — agora empilham, com o valor inteiro; o seletor de mês de Atividades
+  e Fechamento cortava o ano — no celular vira "← dezembro de 2026 →". Sem rolagem lateral nas telas
+  conferidas.
 - **Em aberto (técnico, sem efeito na demo):** confirmar a entrada no estoque marca como validada só a
   nota da tabela antiga; o detalhe de nota estocada em parte mostra o valor cheio (com nota de rodapé);
   a exportação "Seus dados" e Operações ainda usam litros × preço.
 - **Na fila (fora do caminho da demo):** "Recuperar acesso" no login do Gestão leva à tela do
-  Rastreio — trazer a recuperação de senha para o próprio Gestão. Primeira abertura de cada tela
-  depois de um deploy ou de horas parada leva 7–18 s (servidor "frio"); aquecida, 0,5–3,6 s.
+  Rastreio — trazer a recuperação de senha para o próprio Gestão. Tempo de abertura medido em
+  produção (08/12): primeira abertura de cada tela depois de um deploy 0,7–5,3 s (Atividades é a
+  mais lenta); depois, 0,7–1,7 s. Servidor e banco estão na mesma região (EUA-Leste).
 - Testes: 927 passando (39 de coerência) · tipos sem erro · versão de produção compila.
 
 ## 04/12/2026 — gráficos novos no Gestão
