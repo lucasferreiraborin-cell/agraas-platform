@@ -37,9 +37,10 @@ describe("estoque e preço", () => {
     expect(precoMedioPonderado(compras)).toBeCloseTo(6.6, 4);
     expect(precoMedioPonderado([])).toBeNull();
   });
-  test("estoque = comprado − abastecido", () => {
+  test("estoque = comprado − abastecido (+ ajustes do tanque)", () => {
     const e = estoqueTeorico(compras, [ab("2026-11-02", 300, 10), ab("2026-11-03", 200, 20)]);
-    expect(e).toEqual({ comprado: 4000, abastecido: 500, saldo: 3500 });
+    expect(e).toEqual({ comprado: 4000, abastecido: 500, ajustes: 0, saldo: 3500 });
+    expect(estoqueTeorico(compras, [ab("2026-11-02", 300, 10)], -18).saldo).toBe(3682);
   });
   test("conferência", () => {
     expect(conferirEstoque({ comprado: 0, abastecido: 50, saldo: -50 }).situacao).toBe("sem_compras");

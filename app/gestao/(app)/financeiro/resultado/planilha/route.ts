@@ -9,6 +9,7 @@ import { contextoGestao } from "@/lib/gestao/contexto";
 import { checkRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { dataBR, hojeISO } from "@/lib/gestao/format";
 import { montarDemonstrativo, periodoDosMeses, planilhaDoDemonstrativo } from "@/lib/gestao/demonstrativo";
+import { carregarPartesDasNotas, idsDeNota } from "@/lib/gestao/custo-leitura";
 import { XLSX_MIME, gerarXlsx } from "@/lib/planilha/xlsx-writer";
 import { carregarCategorias } from "../../dados";
 import { carregarCentrosFin, carregarConsumo, carregarTitulosFin } from "../../dados-painel";
@@ -42,9 +43,11 @@ export async function GET(req: NextRequest) {
     ? new Set(centros.filter((c) => c.atividade === filtro.atividade).map((c) => c.id)) : null;
 
   try {
+    // Mesma regra da tela: a parte da nota que entrou no estoque não é custo na compra.
+    const partesNotas = await carregarPartesDasNotas(supabase, clientId, idsDeNota(rTit.linhas));
     const demo = montarDemonstrativo({
       titulos: rTit.linhas, categorias: rCats.categorias, consumos: consumo.consumos, diesel: consumo.diesel,
-      meses, regime, centros: idsCentros,
+      meses, regime, centros: idsCentros, partesNotas,
     });
     const geradoEm = new Date();
     const arquivo = gerarXlsx(planilhaDoDemonstrativo(demo, { cliente: clientName, filtro: filtro.rotulo, geradoEm: dataBR(hoje) }), {

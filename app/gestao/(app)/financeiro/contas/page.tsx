@@ -100,7 +100,10 @@ export default async function ContasBancariasPage({ searchParams }: { searchPara
 
   const datas = rContas.contas.map((c) => c.saldo_em).filter((d): d is string => !!d).sort();
   const rTit = datas.length ? await carregarTitulosFin(supabase, clientId, datas[0]) : null;
-  const caixa = saldoDasContas(rContas.comSaldo ? rContas.contas : [], rTit?.linhas ?? [], hoje);
+  // 08/12/2026: as contas aparecem mesmo sem a 186 (colunas de saldo). Antes a página
+  // passava [] e a lista ficava vazia depois de "Conta cadastrada." — sem a 186,
+  // saldo_inicial vem null e cada conta aparece com "Saldo em ativação".
+  const caixa = saldoDasContas(rContas.contas, rTit?.linhas ?? [], hoje);
   const aviso = sp.aviso ? AVISOS[sp.aviso] : undefined;
   const erro = sp.erro ? ERROS[sp.erro] : undefined;
   const ativas = caixa.contas.filter((c) => c.conta.ativo);

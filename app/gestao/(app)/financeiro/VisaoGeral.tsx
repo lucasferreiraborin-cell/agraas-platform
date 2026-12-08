@@ -20,6 +20,9 @@ import { hrefLista, hrefVisao } from "./links";
 
 const BRL0 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const brl0 = (v: number) => BRL0.format(Math.round(v));
+// Celular (390 px): três cartões lado a lado não cabem "−R$ 28.410" — vai em formato curto ("−R$ 28,4 mil").
+const BRL_CURTO = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 });
+const brlCurto = (v: number) => BRL_CURTO.format(Math.round(v));
 const curta = (iso: string) => dataBR(iso).slice(0, 5);
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 const PCT = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
@@ -37,14 +40,15 @@ function Delta({ v, ruimQuandoSobe = false }: { v: number | null; ruimQuandoSobe
 
 function SeletorPeriodo({ ativo, estimativa }: { ativo: string; estimativa: boolean }) {
   return (
-    <nav aria-label="Período" className="-mx-1 flex max-w-full gap-1 overflow-x-auto rounded-full bg-black/5 p-1">
+    // Celular: quatro colunas iguais (antes o "12 meses" saía cortado à direita, sem rolagem visível).
+    <nav aria-label="Período" className="grid w-full grid-cols-4 gap-1 rounded-full bg-black/5 p-1 sm:inline-flex sm:w-auto">
       {PERIODOS.map((p) => (
         <Link
           key={p.chave}
           href={hrefVisao("geral", { periodo: p.chave, estimativa: estimativa ? null : "0" }) + "#para-onde-vai"}
           aria-current={ativo === p.chave ? "page" : undefined}
           scroll={false}
-          className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[.76rem] font-semibold transition focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${
+          className={`whitespace-nowrap rounded-full px-1.5 py-1.5 text-center text-[.7rem] font-semibold transition focus-visible:outline-2 focus-visible:outline-[var(--primary)] sm:px-3 sm:text-[.76rem] ${
             ativo === p.chave ? "bg-white text-[var(--primary-hover)] shadow-[var(--shadow-soft)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           }`}
         >
@@ -260,8 +264,9 @@ export async function VisaoGeral({ ctx, hoje, periodo: periodoParam, estimativa:
               return (
                 <div key={p.fim} className="min-w-0 rounded-2xl bg-[var(--surface-soft)] p-3 ring-1 ring-[var(--border)] sm:p-4">
                   <dt className="text-[.72rem] font-medium text-[var(--text-muted)]">Em {dias} dias</dt>
-                  <dd className={`mt-1 truncate text-[.95rem] font-semibold tracking-[-0.01em] sm:text-[1.25rem] ${p.saldo < 0 ? "text-[var(--danger)]" : "text-[var(--text-primary)]"}`} title={brl(p.saldo)}>
-                    {brl0(p.saldo)}
+                  <dd className={`mt-1 text-[.88rem] font-semibold leading-tight tracking-[-0.01em] [overflow-wrap:anywhere] sm:truncate sm:text-[1.25rem] ${p.saldo < 0 ? "text-[var(--danger)]" : "text-[var(--text-primary)]"}`} title={brl(p.saldo)}>
+                    <span className="sm:hidden">{brlCurto(p.saldo)}</span>
+                    <span className="hidden sm:inline">{brl0(p.saldo)}</span>
                   </dd>
                   <dd className="mt-0.5 text-[.7rem] text-[var(--text-muted)]">até {curta(p.fim)}</dd>
                 </div>

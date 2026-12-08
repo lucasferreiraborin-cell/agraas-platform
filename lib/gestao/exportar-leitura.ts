@@ -10,61 +10,26 @@
  */
 
 import type { GestaoContexto } from "./contexto";
-import { tabelaAusente } from "./contexto";
 import { somaDias } from "./format";
 import type { Periodo } from "./resultado";
 import type { NotaRef } from "./exportar-formatos";
 import {
   COLUNAS_ABASTECIMENTO, COLUNAS_NOTA_ANTERIOR, COLUNAS_NOTA_PRINCIPAL, COLUNAS_TITULO, unificarNotas,
-  type AbastecimentoExport, type CentroExport, type ContaExport, type DadosPacote, type LinhaNotaAnterior,
+  type AbastecimentoExport, type CentroExport, type ContaExport, type ContextoNotas, type DadosPacote, type LinhaNotaAnterior,
   type LinhaNotaPrincipal, type MaquinaExport, type TituloExport,
 } from "./pacote-contador";
 import type { DadosMeusDados, TabelaLida, XmlGuardado } from "./meus-dados";
+import {
+  colunaAusente, contagem, lerTodas, pedacos, recursoTabelaAusente as ausente, type Leitura,
+} from "./paginacao";
+import { carregarExtrasDoResultado } from "./custo-leitura";
+
+// Reexportados: quem já importava daqui (telas e testes) continua igual.
+export { colunaAusente, lerTodas, type Leitura };
 
 type Db = GestaoContexto["supabase"];
-type ErroPg = { code?: string; message: string };
-type Resposta = { data: unknown; error: ErroPg | null; count?: number | null };
 
-export type Leitura<T> = { linhas: T[]; erro: ErroPg | null; ausente: boolean; truncado: boolean };
 export type Falha = { ok: false; motivo: "ausente" | "erro"; detalhe?: string };
-
-/** Coluna inexistente (migration da coluna não aplicada). `tabelaAusente` sozinho confunde as duas. */
-export function colunaAusente(e: ErroPg | null | undefined): boolean {
-  return !!e && (e.code === "42703" || /column .* does not exist/i.test(e.message ?? ""));
-}
-const ausente = (e: ErroPg | null | undefined) => !!e && tabelaAusente(e) && !colunaAusente(e);
-
-/**
- * Lê todas as páginas. A primeira pede a contagem exata; o laço anda pelo
- * tamanho do que voltou, então funciona mesmo se o servidor limitar abaixo
- * de `tamanho`.
- */
-export async function lerTodas<T>(
-  pagina: (de: number, ate: number, contar: boolean) => PromiseLike<Resposta>,
-  { tamanho = 1000, limite = 50_000 }: { tamanho?: number; limite?: number } = {},
-): Promise<Leitura<T>> {
-  const linhas: T[] = [];
-  let total: number | null = null;
-  for (;;) {
-    const de = linhas.length;
-    const r = await pagina(de, de + tamanho - 1, de === 0);
-    if (r.error) return { linhas, erro: r.error, ausente: ausente(r.error), truncado: false };
-    if (de === 0 && typeof r.count === "number") total = r.count;
-    const lote = (Array.isArray(r.data) ? r.data : []) as T[];
-    for (const l of lote) linhas.push(l);
-    const acabou = lote.length === 0 || (total !== null ? linhas.length >= total : lote.length < tamanho);
-    if (acabou) return { linhas, erro: null, ausente: false, truncado: false };
-    if (linhas.length >= limite) return { linhas, erro: null, ausente: false, truncado: true };
-  }
-}
-
-const contagem = (contar: boolean) => (contar ? { count: "exact" as const } : undefined);
-
-function pedacos<T>(xs: T[], n: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
-  return out;
-}
 
 const unicos = (xs: Array<string | null | undefined>) => [...new Set(xs.filter((x): x is string => !!x))];
 
@@ -95,6 +60,73 @@ async function carregarRefsNotas(
   ];
   const erros = (await Promise.all(consultas)).filter((e): e is string => !!e);
   return erros.length ? { ok: false, detalhe: erros.join(" | ") } : { ok: true, mapa };
+}
+
+/**
+ * O que decide a direção das notas do mês pelo lado do cliente e completa a
+ * nota da tabela anterior (ContextoNotas): tipos de conta gerados, CFOPs e
+ * impostos dos itens, se guardou o XML e se todos os itens já estão no estoque.
+ * Melhor esforço: falha de leitura deixa o campo vazio, não derruba o pacote.
+ */
+async function carregarContextoNotas(db: Db, clientId: string, idsPrincipal: string[], idsAnterior: string[]): Promise<ContextoNotas> {
+  const tiposPorNota = new Map<string, Set<string>>();
+  const cfopsPorNota = new Map<string, string[]>();
+  const impostosAnterior = new Map<string, { icms: number; ipi: number }>();
+  const anteriorComXml = new Set<string>();
+  const itensPorNota = new Map<string, string[]>();
+  const ligados = new Set<string>();
+  const todos = unicos([...idsPrincipal, ...idsAnterior]);
+  const texto = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const addItem = (nota: string, item: string, cfop: string | null) => {
+    itensPorNota.set(nota, [...(itensPorNota.get(nota) ?? []), item]);
+    if (cfop) cfopsPorNota.set(nota, [...(cfopsPorNota.get(nota) ?? []), cfop]);
+  };
+
+  await Promise.all([
+    ...pedacos(todos, 100).map(async (lote) => {
+      const lista = lote.join(",");
+      const { data } = await db.from("titulos_financeiros").select("fiscal_invoice_id, fiscal_note_id, tipo")
+        .eq("client_id", clientId).neq("status", "cancelado")
+        .or(`fiscal_invoice_id.in.(${lista}),fiscal_note_id.in.(${lista})`).limit(5000);
+      for (const t of (data ?? []) as Array<Record<string, unknown>>) {
+        for (const id of [texto(t.fiscal_invoice_id), texto(t.fiscal_note_id)]) {
+          if (!id) continue;
+          tiposPorNota.set(id, (tiposPorNota.get(id) ?? new Set<string>()).add(String(t.tipo)));
+        }
+      }
+    }),
+    ...pedacos(idsPrincipal, 100).map(async (lote) => {
+      const { data } = await db.from("fiscal_invoice_items").select("id, fiscal_invoice_id, cfop, linked_stock_batch_id")
+        .in("fiscal_invoice_id", lote).limit(5000);
+      for (const i of (data ?? []) as Array<Record<string, unknown>>) {
+        addItem(String(i.fiscal_invoice_id), String(i.id), texto(i.cfop));
+        if (texto(i.linked_stock_batch_id)) ligados.add(String(i.id));
+      }
+    }),
+    ...pedacos(idsAnterior, 100).map(async (lote) => {
+      const [itens, comXml] = await Promise.all([
+        db.from("fiscal_note_items").select("id, note_id, cfop, icms_valor, ipi_valor").eq("client_id", clientId).in("note_id", lote).limit(5000),
+        db.from("fiscal_notes").select("id").eq("client_id", clientId).in("id", lote).not("xml_content", "is", null),
+      ]);
+      for (const i of (itens.data ?? []) as Array<Record<string, unknown>>) {
+        const nota = String(i.note_id);
+        addItem(nota, String(i.id), texto(i.cfop));
+        const atual = impostosAnterior.get(nota) ?? { icms: 0, ipi: 0 };
+        impostosAnterior.set(nota, { icms: atual.icms + Number(i.icms_valor ?? 0), ipi: atual.ipi + Number(i.ipi_valor ?? 0) });
+      }
+      for (const n of (comXml.data ?? []) as Array<Record<string, unknown>>) anteriorComXml.add(String(n.id));
+    }),
+  ]);
+
+  // Itens que já têm lote (entrada no estoque ou aplicação direta).
+  const idsItens = [...itensPorNota.values()].flat();
+  await Promise.all(pedacos(idsItens, 100).map(async (lote) => {
+    const { data } = await db.from("stock_batches").select("nota_item_id").eq("client_id", clientId).in("nota_item_id", lote);
+    for (const b of (data ?? []) as Array<Record<string, unknown>>) if (texto(b.nota_item_id)) ligados.add(String(b.nota_item_id));
+  }));
+  const todasNoEstoque = new Set([...itensPorNota].filter(([, itens]) => itens.length > 0 && itens.every((i) => ligados.has(i))).map(([id]) => id));
+
+  return { tiposPorNota, cfopsPorNota, impostosAnterior, anteriorComXml, todasNoEstoque };
 }
 
 export type DadosPacoteBanco = Omit<DadosPacote, "clientName" | "hoje" | "geradoEm">;
@@ -146,11 +178,19 @@ export async function carregarPacote(db: Db, clientId: string, periodo: Periodo)
   if (falhas.length) return { ok: false, motivo: "erro", detalhe: falhas.map((l) => l.erro?.message).join(" | ") };
 
   const ligados = [...titulos.linhas, ...abertos.linhas];
-  const refs = await carregarRefsNotas(
-    db, clientId,
-    unicos(ligados.map((t) => t.fiscal_invoice_id)),
-    unicos(ligados.map((t) => t.fiscal_note_id)),
-  );
+  const principais = [...notas.linhas, ...notasSemData.linhas];
+  const anterioresMes = [...anteriores.linhas, ...anterioresSemData.linhas];
+  const [refs, extras, ctxNotas] = await Promise.all([
+    carregarRefsNotas(
+      db, clientId,
+      unicos(ligados.map((t) => t.fiscal_invoice_id)),
+      unicos(ligados.map((t) => t.fiscal_note_id)),
+    ),
+    // Mesma regra das telas: consumo do estoque, diesel pelo custo do tanque e a parte da nota que foi para o estoque.
+    carregarExtrasDoResultado(db, clientId, periodo, titulos.linhas, abast.linhas),
+    // Direção pelo lado do cliente e a nota da tabela anterior completa (XML, impostos, conferida no estoque).
+    carregarContextoNotas(db, clientId, unicos(principais.map((n) => n.id)), unicos(anterioresMes.map((n) => n.id))),
+  ]);
   if (!refs.ok) return { ok: false, motivo: "erro", detalhe: refs.detalhe };
 
   return {
@@ -159,12 +199,14 @@ export async function carregarPacote(db: Db, clientId: string, periodo: Periodo)
       periodo,
       titulosMes: titulos.linhas,
       emAberto: abertos.linhas,
-      abastecimentos: abast.linhas,
+      abastecimentos: extras.abastecimentos,
+      consumos: extras.consumos,
+      partesNotas: extras.partesNotas,
       maquinas: maquinas.linhas,
       centros: centros.linhas,
       contas: contas.linhas,
       notasRef: refs.mapa,
-      notasMes: unificarNotas([...notas.linhas, ...notasSemData.linhas], [...anteriores.linhas, ...anterioresSemData.linhas], periodo),
+      notasMes: unificarNotas(principais, anterioresMes, periodo, ctxNotas),
     },
   };
 }

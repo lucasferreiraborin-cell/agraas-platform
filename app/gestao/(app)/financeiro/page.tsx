@@ -39,6 +39,7 @@ const AVISOS: Record<string, string> = {
   oficializado: "Previsão oficializada: agora é conta em aberto.",
   substituido: "A nota já tinha as contas dela: a previsão saiu da projeção e as contas da nota ficaram com a categoria da previsão.",
   ligado: "Previsão ligada à nota: agora ela é a conta dessa nota.",
+  classificado: "Conta classificada: categoria e centro de custo salvos. Ela já entra no resultado do centro.",
 };
 const ERROS: Record<string, string> = {
   data: "Data da baixa inválida. Use uma data até hoje.",
@@ -50,6 +51,8 @@ const ERROS: Record<string, string> = {
   motivo: "Informe o motivo do estorno (pelo menos 3 letras). Ele fica no histórico.",
   previsto: "Essa previsão já foi oficializada ou cancelada. A lista foi atualizada.",
   "nao-encontrado": "Título não encontrado ou já alterado. A lista foi atualizada.",
+  categoria: "Escolha uma categoria ativa da sua conta que sirva para este tipo de conta (despesa para pagar, receita para receber).",
+  centro: "Escolha um centro de custo ativo da sua conta.",
   falha: "Não foi possível salvar agora. Tente de novo.",
   ativacao: "O módulo ainda está em ativação. Tente em instantes.",
 };
@@ -162,6 +165,8 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
       categoria={t.categoria_id ? nomeCategoria.get(t.categoria_id) ?? null : null}
       responsavel={responsavelDoTitulo(t, eventos, ctx.userId)}
       contas={contasOpcoes}
+      categorias={rCats.ausente ? undefined : rCats.categorias}
+      centros={centros}
     />
   );
   const lista = (ts: Linha[]) => <ul className="divide-y divide-[var(--border)]">{ts.map(linha)}</ul>;

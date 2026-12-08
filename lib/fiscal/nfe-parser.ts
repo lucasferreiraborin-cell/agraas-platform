@@ -189,6 +189,22 @@ export function parseNfeItems(xml: string): NfeItemFiscal[] {
   return extractBlock(xml, "det").map((det, i) => parseDetItem(det, i + 1));
 }
 
+/**
+ * Impostos destacados somados dos itens, em centavos. O ICMS monofásico do
+ * combustível (CST 61: vICMSMonoRet, cobrado antes na cadeia; NT 2023.001)
+ * fica separado do ICMS próprio — a nota de diesel tem vICMS 0 e o
+ * monofásico informado (04/12/2026: a tela dizia "Nenhum imposto destacado").
+ */
+export function totaisDeImpostos(itens: NfeItemFiscal[]): { icms: number; icmsMono: number; icmsMonoRet: number; ipi: number } {
+  const soma = (f: (i: NfeItemFiscal) => number | null) => Math.round(itens.reduce((s, i) => s + (f(i) ?? 0), 0) * 100) / 100;
+  return {
+    icms: soma((i) => i.icmsValor),
+    icmsMono: soma((i) => i.icmsMonoValor),
+    icmsMonoRet: soma((i) => i.icmsMonoValorRet),
+    ipi: soma((i) => i.ipiValor),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Cabeçalho
 // ---------------------------------------------------------------------------

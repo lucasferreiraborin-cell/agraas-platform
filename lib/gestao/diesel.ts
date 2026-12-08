@@ -8,6 +8,9 @@
  * se o tanque é enchido a cada registro; sem isso o consumo oscila.
  */
 
+import { notaEhCompra } from "./estoque-entrada";
+import { arred, custoDoAbastecimento } from "./resultado";
+
 export type Medidor = "horimetro" | "odometro";
 
 export type CompraDiesel = { data: string; litros: number; valor: number };
@@ -19,9 +22,16 @@ export type Abastecimento = {
   preco_litro: number | null;
   medidor_leitura: number | null;
   centro_custo_id?: string | null;
+  /** Custo da saída do tanque ligada ao abastecimento (custoDoAbastecimento). */
+  custo_saida?: number | null;
 };
 
-export type DadosDiesel = { comprasDiesel: CompraDiesel[]; abastecimentos: Abastecimento[] };
+export type DadosDiesel = {
+  comprasDiesel: CompraDiesel[];
+  abastecimentos: Abastecimento[];
+  /** Outros movimentos de diesel no tanque (litros, com sinal). Ver `estoqueTeorico`. */
+  ajustesTanque?: number;
+};
 
 export const MARGEM_ALERTA = 0.2;
 
@@ -66,6 +76,77 @@ export function litrosDoItem(quantidade: number | string | null | undefined, uni
   return null;
 }
 
+/**
+ * Item de NF-e lido de uma das duas tabelas fiscais. "principal" =
+ * fiscal_invoices/fiscal_invoice_items; "anterior" = fiscal_notes/
+ * fiscal_note_items, onde a produção grava o XML enquanto FISCAL_WRITE_MODE
+ * está em 'legacy' (04/12/2026: o diesel da NF 18975 só existia ali).
+ */
+export type ItemNotaDiesel = {
+  notaId: string;
+  tabela: "principal" | "anterior";
+  chave: string | null;
+  numero: string | null;
+  /** yyyy-mm-dd (emissão; sem ela, recebimento ou criação). */
+  data: string | null;
+  status: string | null;
+  /** fiscal_invoices.direction — só a principal tem. */
+  direcaoGravada?: string | null;
+  emitenteDoc: string | null;
+  destinatarioDoc?: string | null;
+  ncm: string | null;
+  cfop: string | null;
+  descricao: string | null;
+  quantidade: number | string | null;
+  unidade: string | null;
+  unitario: number | string | null;
+  total: number | string | null;
+};
+
+/** Nota rejeitada, arquivada ou com erro de leitura não é compra. */
+const STATUS_FORA = new Set(["rejected", "archived", "erro"]);
+const chave44 = (c: string | null | undefined) => {
+  const d = (c ?? "").replace(/\D/g, "");
+  return d.length === 44 ? d : null;
+};
+
+/**
+ * Compras de diesel das duas tabelas fiscais, sem contar a mesma nota duas
+ * vezes. A nota que existe nas duas (modo dual: mesmo id; ou mesma chave de
+ * acesso de 44 dígitos) vale pela principal. "Compra" é decidida pelo lado do
+ * cliente (notaEhCompra), como no resto do Gestão: a compra do produtor chega
+ * com CFOP de saída do posto. Só entra item com NCM de diesel e unidade de volume.
+ */
+export function comprasDieselDasNotas(itens: ItemNotaDiesel[]): CompraDiesel[] {
+  const principais = itens.filter((i) => i.tabela === "principal");
+  const idsPrincipal = new Set(principais.map((i) => i.notaId));
+  const chavesPrincipal = new Set(principais.map((i) => chave44(i.chave)).filter((c): c is string => !!c));
+
+  const compras: CompraDiesel[] = [];
+  for (const it of itens) {
+    if (it.tabela === "anterior") {
+      const c = chave44(it.chave);
+      if (idsPrincipal.has(it.notaId) || (c && chavesPrincipal.has(c))) continue;
+    }
+    if (STATUS_FORA.has((it.status ?? "").trim())) continue;
+    if (!itemEhDiesel(it.ncm, it.descricao)) continue;
+    const compra = it.direcaoGravada === "entrada" || notaEhCompra({
+      numero: it.numero,
+      cfops: [it.cfop],
+      emitenteDoc: it.emitenteDoc,
+      destinatarioDoc: it.destinatarioDoc ?? null,
+    });
+    if (!compra) continue;
+    const litros = litrosDoItem(it.quantidade, it.unidade);
+    if (litros == null) continue;
+    const dia = (it.data ?? "").slice(0, 10);
+    if (!dia) continue;
+    const valor = it.total != null && it.total !== "" ? n(it.total) : n(it.quantidade) * n(it.unitario);
+    compras.push({ data: dia, litros, valor });
+  }
+  return compras;
+}
+
 /* ───────────── Estoque e preço ───────────── */
 
 export function precoMedioPonderado(compras: CompraDiesel[]): number | null {
@@ -74,12 +155,19 @@ export function precoMedioPonderado(compras: CompraDiesel[]): number | null {
   return soma(compras.map((c) => n(c.valor))) / litros;
 }
 
-export type Estoque = { comprado: number; abastecido: number; saldo: number };
+/**
+ * `ajustes` = outros movimentos de diesel no tanque (litros, com sinal): ajuste
+ * da conferência com a régua (−), sobra ou saldo inicial sem nota (+), saída
+ * manual que não é abastecimento (−). Sem eles, Máquinas e a Conferência do
+ * tanque davam saldos diferentes para o mesmo tanque.
+ */
+export type Estoque = { comprado: number; abastecido: number; ajustes?: number; saldo: number };
 
-export function estoqueTeorico(compras: CompraDiesel[], abastecimentos: Abastecimento[]): Estoque {
+export function estoqueTeorico(compras: CompraDiesel[], abastecimentos: Abastecimento[], ajustes = 0): Estoque {
   const comprado = soma(compras.map((c) => n(c.litros)));
   const abastecido = soma(abastecimentos.map((a) => n(a.litros)));
-  return { comprado, abastecido, saldo: comprado - abastecido };
+  const aj = n(ajustes);
+  return { comprado, abastecido, ajustes: aj, saldo: comprado - abastecido + aj };
 }
 
 export type Conferencia = {
@@ -100,7 +188,14 @@ export function conferirEstoque(e: Estoque, tolerancia = 0.05): Conferencia {
 
 export type Custo = { litros: number; custo: number; litrosSemPreco: number; estimado: boolean };
 
-/** Custo dos abastecimentos. Sem preço gravado usa precoReferencia (estimado); sem nenhum, fica fora do custo. */
+/**
+ * Custo dos abastecimentos: soma de custoDoAbastecimento (custo da saída do
+ * tanque; sem saída, litros × preço), a mesma regra de todas as telas. As
+ * telas NÃO passam `precoReferencia` (08/12/2026): a estimativa pelo preço
+ * médio das notas só existia em Máquinas e fazia o número divergir do Início,
+ * do Fechamento e do Resultado. Sem saída e sem preço, os litros ficam fora
+ * do custo (litrosSemPreco).
+ */
 export function custoDe(abastecimentos: Abastecimento[], precoReferencia: number | null = null): Custo {
   let custo = 0;
   let litros = 0;
@@ -109,11 +204,12 @@ export function custoDe(abastecimentos: Abastecimento[], precoReferencia: number
   for (const a of abastecimentos) {
     const l = n(a.litros);
     litros += l;
-    if (a.preco_litro != null && n(a.preco_litro) > 0) custo += l * n(a.preco_litro);
-    else if (precoReferencia != null && precoReferencia > 0) { custo += l * precoReferencia; estimado = true; }
+    const c = custoDoAbastecimento(a);
+    if (c != null) custo += c;
+    else if (precoReferencia != null && precoReferencia > 0) { custo += arred(l * precoReferencia); estimado = true; }
     else litrosSemPreco += l;
   }
-  return { litros, custo, litrosSemPreco, estimado };
+  return { litros, custo: arred(custo), litrosSemPreco, estimado };
 }
 
 /** Litros e custo por centro de custo. Chave "" = sem centro. */
@@ -236,7 +332,7 @@ export function analisarDiesel(
   dados: DadosDiesel,
   medidores: Record<string, Medidor> = {},
 ): AnaliseDiesel {
-  const estoque = estoqueTeorico(dados.comprasDiesel, dados.abastecimentos);
+  const estoque = estoqueTeorico(dados.comprasDiesel, dados.abastecimentos, dados.ajustesTanque ?? 0);
   const precoMedio = precoMedioPonderado(dados.comprasDiesel);
 
   const grupos = new Map<string, Abastecimento[]>();

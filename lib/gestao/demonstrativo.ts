@@ -11,8 +11,10 @@
  *   3  Investimentos                   natureza 'investimento'
  *   4  Financeiro                      natureza 'financeiro' (juros, tarifas)
  *   =  Resultado do período
- *   Memória: compras para o estoque (natureza 'estoque') — FORA do resultado:
- *   o custo entra quando o item é usado (consumo), nunca na compra.
+ *   Memória: compras para o estoque — FORA do resultado: a conta de natureza
+ *   'estoque' (diesel) e, nas contas de nota, a parte da nota que entrou no
+ *   estoque (parteDoTitulo). O custo entra quando o item é usado (consumo),
+ *   nunca na compra; a parte da nota em aplicação direta é custo na compra.
  *
  * Previsão e conta cancelada nunca entram. O consumo do estoque e o diesel
  * entram pela data do uso nos dois regimes (não têm baixa). Com filtro de
@@ -21,7 +23,7 @@
 
 import { limitesDoMes } from "./format";
 import { inicioDoMes, rotuloMes } from "./caixa-projecao";
-import { arred, toNum } from "./resultado";
+import { arred, parteDoTitulo, toNum, type ParteNota } from "./resultado";
 import { colunaLetra, type Celula, type PlanilhaXlsx } from "@/lib/planilha/xlsx-writer";
 
 export type Regime = "caixa" | "competencia";
@@ -37,6 +39,8 @@ export type TituloDemo = {
   natureza?: string | null;
   categoria_id?: string | null;
   centro_custo_id?: string | null;
+  fiscal_invoice_id?: string | null;
+  fiscal_note_id?: string | null;
 };
 /** Saída do estoque com custo (não inclui a saída ligada a abastecimento). */
 export type ConsumoDemo = { data: string; custo: number; categoriaId: string | null; centroId: string | null };
@@ -138,6 +142,8 @@ export function montarDemonstrativo(o: {
   meses: string[];
   regime: Regime;
   centros?: Set<string> | null;
+  /** Quanto de cada nota entrou no estoque (por id da nota). Sem isto, a conta da nota é custo inteira. */
+  partesNotas?: Map<string, ParteNota> | null;
 }): Demonstrativo {
   const { meses, regime } = o;
   const n = meses.length;
@@ -181,10 +187,14 @@ export function montarDemonstrativo(o: {
     if (t.tipo === "receber") somar(acc.receitas, cat, i, v);
     else if (t.tipo === "pagar") {
       const nat = t.natureza ?? "custo";
-      if (nat === "estoque") comprasEstoque[i] += v;
-      else if (nat === "investimento") somar(acc.investimentos, cat, i, v);
+      if (nat === "investimento") somar(acc.investimentos, cat, i, v);
       else if (nat === "financeiro") somar(acc.financeiro, cat, i, v);
-      else somar(acc.custos, cat, i, v);
+      else {
+        // Compra que entrou no estoque não é custo: vai para a memória; o custo entra no consumo.
+        const parte = parteDoTitulo(t, v, o.partesNotas);
+        if (parte.estoque !== 0) comprasEstoque[i] += parte.estoque;
+        if (parte.custo !== 0) somar(acc.custos, cat, i, parte.custo);
+      }
     }
   }
   for (const c of o.consumos ?? []) {
@@ -386,7 +396,7 @@ export function planilhaDoDemonstrativo(
   const notas: Celula[][] = [
     [],
     [null, { v: "Custos operacionais: contas com natureza custo, mais o consumo do estoque (saídas com custo) e o diesel abastecido pelo custo.", estilo: "nota" }],
-    [null, { v: "Compra para o estoque não é custo: entra quando o item é usado. A linha de memória mostra quanto foi comprado no período.", estilo: "nota" }],
+    [null, { v: "Compra para o estoque não é custo: entra quando o item é usado. Na conta de uma nota, a parte que entrou no estoque vai para a memória; a parte em aplicação direta é custo. A linha de memória mostra quanto foi comprado para o estoque no período.", estilo: "nota" }],
     [null, { v: "Previsões e contas canceladas não entram. Consumo e diesel entram pela data do uso nos dois regimes.", estilo: "nota" }],
   ];
 

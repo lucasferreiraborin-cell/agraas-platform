@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { contextoGestao, funcaoAusente, recursoAusente, tabelaAusente } from "@/lib/gestao/contexto";
 import { hojeISO } from "@/lib/gestao/format";
-import { documentoContraparte, NATUREZAS, type Natureza } from "@/lib/gestao/financeiro-visoes";
+import {
+  documentoContraparte, NATUREZAS, naturezaAoClassificar, validarClassificacao, type Natureza,
+} from "@/lib/gestao/financeiro-visoes";
 
 const FORMAS = ["Pix", "Boleto", "Transferência", "Dinheiro", "Cartão"] as const;
 const ROTA = "/gestao/financeiro";
@@ -170,6 +172,63 @@ export async function desfazerBaixa(fd: FormData) {
 
   revalidarContas();
   redirect(destino(voltar, { aviso: "desfeita" }));
+}
+
+/**
+ * Dá categoria e centro de custo a uma conta (a que veio de nota chega sem os
+ * dois). Categoria e centro precisam ser do próprio cliente e estar ativos;
+ * a categoria tem de servir para o tipo da conta (validarClassificacao). A
+ * natureza acompanha a categoria (investimento e financeiro saem do custo do
+ * mês). O trigger da 183 confere de novo a categoria do mesmo cliente e a RLS
+ * amarra o centro.
+ */
+export async function classificarTitulo(fd: FormData) {
+  const ctx = await contextoGestao();
+  const voltar = texto(fd, "voltar", 500);
+  const id = texto(fd, "id", 60);
+  const categoriaId = texto(fd, "categoria", 60);
+  const centroId = texto(fd, "centro", 60);
+  if (!UUID.test(id)) redirect(destino(voltar, { erro: "nao-encontrado" }));
+  if (!UUID.test(categoriaId)) redirect(destino(voltar, { erro: "categoria" }));
+  if (!UUID.test(centroId)) redirect(destino(voltar, { erro: "centro" }));
+
+  const [rConta, rCat, rCentro] = await Promise.all([
+    ctx.supabase.from("titulos_financeiros").select("id, tipo, status, natureza")
+      .eq("id", id).eq("client_id", ctx.clientId).maybeSingle(),
+    ctx.supabase.from("categorias_gerenciais").select("id, tipo, grupo, nome, ativo")
+      .eq("id", categoriaId).eq("client_id", ctx.clientId).maybeSingle(),
+    ctx.supabase.from("centros_custo").select("id, ativo")
+      .eq("id", centroId).eq("client_id", ctx.clientId).maybeSingle(),
+  ]);
+  const falhaLeitura = [rConta.error, rCat.error, rCentro.error].find((e) => !!e);
+  if (falhaLeitura) {
+    if (!recursoAusente(falhaLeitura)) console.error("[gestao/financeiro] classificar:", falhaLeitura.code, falhaLeitura.message);
+    redirect(destino(voltar, { erro: recursoAusente(falhaLeitura) ? "ativacao" : "falha" }));
+  }
+  const conta = rConta.data as { tipo: string; status: string; natureza: string | null } | null;
+  const categoria = rCat.data as { tipo: string | null; grupo: string | null; nome: string | null; ativo: boolean | null } | null;
+  const centro = rCentro.data as { ativo: boolean | null } | null;
+  const invalido = validarClassificacao({
+    conta,
+    categoria: categoria ? { tipo: categoria.tipo, ativo: categoria.ativo !== false } : null,
+    centro: centro ? { ativo: centro.ativo !== false } : null,
+  });
+  if (invalido) redirect(destino(voltar, { erro: invalido }));
+
+  const mudanca: Record<string, string> = { categoria_id: categoriaId, centro_custo_id: centroId };
+  if (conta!.tipo === "pagar") mudanca.natureza = naturezaAoClassificar(conta!.natureza, categoria!);
+  const { data, error } = await ctx.supabase.from("titulos_financeiros").update(mudanca)
+    .eq("id", id).eq("client_id", ctx.clientId).neq("status", "cancelado").select("id");
+  if (error) {
+    if (!recursoAusente(error)) console.error("[gestao/financeiro] classificar:", error.code, error.message);
+    redirect(destino(voltar, { erro: recursoAusente(error) ? "ativacao" : error.code === "23503" ? "categoria" : "falha" }));
+  }
+  if (!data || data.length === 0) redirect(destino(voltar, { erro: "nao-encontrado" }));
+
+  revalidarContas();
+  revalidatePath("/gestao/fechamento");
+  revalidatePath("/gestao/atividades");
+  redirect(destino(voltar, { aviso: "classificado" }));
 }
 
 const CAMPOS_NOVO = [

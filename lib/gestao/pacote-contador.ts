@@ -16,10 +16,11 @@
  */
 
 import {
-  CSV_BOM, arred, csvLinha, csvNumero, csvTexto, noPeriodo, resultadoPorCentro, toNum, valorDiesel,
-  type CentroRow, type Periodo,
+  CSV_BOM, arred, csvLinha, csvNumero, csvTexto, custoDoAbastecimento, noPeriodo, resultadoPorCentro, toNum, valorDiesel,
+  type CentroRow, type ConsumoRow, type ParteNota, type Periodo,
 } from "./resultado";
 import { dataBR, diasEntre, mesPorExtenso } from "./format";
+import { direcaoParaCliente } from "./estoque-entrada";
 import {
   DIRECAO, FONTE_NOTA, MEDIDOR, MOVIMENTO, ORIGEM, STATUS_NOTA, STATUS_TITULO, TIPO_MAQUINA, TIPO_TITULO,
   chaveDeAcesso, contaBancariaRotulo, csvCodigo, csvDocumento, diaSP, documentoNota, formatarDocumento, momentoBR,
@@ -70,6 +71,8 @@ export type AbastecimentoExport = {
   centro_custo_id: string | null;
   origem: string;
   notas: string | null;
+  /** Custo da saída do tanque ligada ao abastecimento (custoDoAbastecimento); ausente = sem saída. */
+  custo_saida?: number | string | null;
 };
 
 export type MaquinaExport = { id: string; nome: string; tipo: string | null; placa_ou_serie: string | null; medidor: string | null };
@@ -126,12 +129,36 @@ export function diaDaNota(ts: string | null | undefined): string | null {
   return m ? m[1] : diaSP(ts);
 }
 
+/** O que decide a direção e completa a nota da tabela anterior (lido em exportar-leitura). */
+export type ContextoNotas = {
+  /** Tipos de conta (pagar/receber) gerados por cada nota, por id. */
+  tiposPorNota?: Map<string, Set<string>>;
+  /** CFOPs dos itens de cada nota, por id. */
+  cfopsPorNota?: Map<string, string[]>;
+  /** ICMS e IPI somados dos itens da nota da tabela anterior (fiscal_note_items). */
+  impostosAnterior?: Map<string, { icms: number; ipi: number }>;
+  /** Notas da tabela anterior que guardam o XML: entraram por XML (produção em FISCAL_WRITE_MODE=legacy). */
+  anteriorComXml?: Set<string>;
+  /** Notas com todos os itens já no estoque (ou em aplicação direta): compra conferida no Gestão. */
+  todasNoEstoque?: Set<string>;
+};
+
+/** Compra com todos os itens no estoque está conferida (notaAConferir), mesmo com o status gravado pendente. */
+function statusParaContador(tabela: "principal" | "anterior", status: string | null, direcao: string | null, id: string, ctx: ContextoNotas): string | null {
+  const pendente = tabela === "principal" ? status === "pending_review" : status === "pendente";
+  return pendente && direcao === "entrada" && ctx.todasNoEstoque?.has(id) ? (tabela === "principal" ? "reviewed" : "validada") : status;
+}
+
 /**
  * Notas do período nas duas tabelas, sem duplicar: a nota do fluxo anterior
  * (fiscal_notes) que já existe em fiscal_invoices — mesmo id ou mesma chave —
- * fica de fora, como na tela de Notas.
+ * fica de fora, como na tela de Notas. A direção é a do CLIENTE
+ * (direcaoParaCliente: títulos, documento do emitente × destinatário), não o
+ * CFOP do emitente — a compra chega com CFOP de saída do fornecedor. Até
+ * 08/12/2026 a nota da tabela anterior saía "Não informada" e ficava fora das
+ * compras do mês (novembro da demo: R$ 59.810 no pacote × R$ 198.200 reais).
  */
-export function unificarNotas(principais: LinhaNotaPrincipal[], anteriores: LinhaNotaAnterior[], periodo: Periodo): NotaMes[] {
+export function unificarNotas(principais: LinhaNotaPrincipal[], anteriores: LinhaNotaAnterior[], periodo: Periodo, ctx: ContextoNotas = {}): NotaMes[] {
   const vistos = new Set<string>();
   const saida: NotaMes[] = [];
   for (const r of principais) {
@@ -139,10 +166,15 @@ export function unificarNotas(principais: LinhaNotaPrincipal[], anteriores: Linh
     vistos.add(r.id);
     const data = diaDaNota(r.issued_at) ?? diaDaNota(r.received_at) ?? diaDaNota(r.created_at);
     if (!noPeriodo(data, periodo)) continue;
+    const direcao = direcaoParaCliente({
+      numero: r.number, tiposTitulos: ctx.tiposPorNota?.get(r.id), cfops: ctx.cfopsPorNota?.get(r.id),
+      emitenteDoc: r.issuer_cnpj, destinatarioDoc: r.recipient_cnpj, direcaoGravada: r.direction,
+    });
     saida.push({
-      id: r.id, tabela: "principal", data, direcao: r.direction, numero: r.number, serie: r.series, modelo: r.model,
+      id: r.id, tabela: "principal", data, direcao, numero: r.number, serie: r.series, modelo: r.model,
       emitente: r.issuer_name, emitenteDoc: r.issuer_cnpj, destinatario: r.recipient_name, destinatarioDoc: r.recipient_cnpj,
-      valor: r.gross_value, icms: r.icms_value, ipi: r.ipi_value, status: r.status, fonte: r.source, chave: r.access_key,
+      valor: r.gross_value, icms: r.icms_value, ipi: r.ipi_value, status: statusParaContador("principal", r.status, direcao, r.id, ctx),
+      fonte: r.source, chave: r.access_key,
     });
   }
   const chaves = new Set(principais.map((r) => (r.access_key ?? "").trim()).filter(Boolean));
@@ -151,10 +183,18 @@ export function unificarNotas(principais: LinhaNotaPrincipal[], anteriores: Linh
     vistos.add(r.id);
     const data = r.data_emissao ? r.data_emissao.slice(0, 10) : diaSP(r.created_at);
     if (!noPeriodo(data, periodo)) continue;
+    const impostos = ctx.impostosAnterior?.get(r.id);
+    const direcao = direcaoParaCliente({
+      numero: r.numero_nota, tiposTitulos: ctx.tiposPorNota?.get(r.id), cfops: ctx.cfopsPorNota?.get(r.id),
+      emitenteDoc: r.emitente_cnpj, destinatarioDoc: null,
+    });
     saida.push({
-      id: r.id, tabela: "anterior", data, direcao: null, numero: r.numero_nota, serie: r.serie, modelo: r.modelo_nf,
+      id: r.id, tabela: "anterior", data, direcao,
+      numero: r.numero_nota, serie: r.serie, modelo: r.modelo_nf,
       emitente: r.emitente_nome, emitenteDoc: r.emitente_cnpj, destinatario: null, destinatarioDoc: null,
-      valor: r.valor_total, icms: null, ipi: null, status: r.status, fonte: null, chave: r.chave_acesso,
+      valor: r.valor_total, icms: impostos ? impostos.icms : null, ipi: impostos ? impostos.ipi : null,
+      status: statusParaContador("anterior", r.status, direcao, r.id, ctx),
+      fonte: ctx.anteriorComXml?.has(r.id) ? "xml_upload" : null, chave: r.chave_acesso,
     });
   }
   return saida;
@@ -178,6 +218,10 @@ export type DadosPacote = {
   /** Número, série e chave das notas ligadas aos títulos (de qualquer mês), por id. */
   notasRef: Map<string, NotaRef>;
   notasMes: NotaMes[];
+  /** Saídas do estoque com custo no mês (consumo), para o resultado por centro bater com a tela. */
+  consumos?: ConsumoRow[];
+  /** Quanto de cada nota entrou no estoque: essa parte da conta não é custo na compra. */
+  partesNotas?: Map<string, ParteNota> | null;
 };
 
 export const ABAS = {
@@ -386,7 +430,7 @@ export function montarPacoteXlsx(d: DadosPacote): PlanilhaXlsx[] {
     emitente: umaLinha(n.emitente), emitenteDoc: formatarDocumento(n.emitenteDoc),
     destinatario: umaLinha(n.destinatario), destinatarioDoc: formatarDocumento(n.destinatarioDoc),
     valor: n.valor == null ? null : toNum(n.valor), icms: n.icms == null ? null : toNum(n.icms), ipi: n.ipi == null ? null : toNum(n.ipi),
-    situacao: rotulo(STATUS_NOTA, n.status), fonte: n.tabela === "anterior" ? "Registro anterior" : rotulo(FONTE_NOTA, n.fonte),
+    situacao: rotulo(STATUS_NOTA, n.status), fonte: n.fonte ? rotulo(FONTE_NOTA, n.fonte) : n.tabela === "anterior" ? "Registro anterior" : "",
     chave: chaveDeAcesso(n.chave),
   }));
   const posN = linhasDaPlanilha({ colunas: N.colunas, linhas: linhasNotas });
@@ -417,21 +461,28 @@ export function montarPacoteXlsx(d: DadosPacote): PlanilhaXlsx[] {
     .sort((x, y) => compara(x.a.data, y.a.data) || compara(x.m?.nome, y.m?.nome));
   const posD = linhasDaPlanilha({ colunas: D.colunas, linhas: abast });
   const [cLitros, cPreco, cTotal] = [D.indice("litros"), D.indice("preco"), D.indice("total")];
+  // Custo por abastecimento pela regra única das telas (custoDoAbastecimento): saiu do tanque,
+  // vale o custo médio do tanque (valor, com o preço médio do litro ao lado); senão litros × preço (fórmula).
+  const doTanque = (a: AbastecimentoExport) => toNum(a.custo_saida) > 0;
   const linhasDiesel = abast.map(({ a, m }, i) => {
     const linha = posD.inicioDados + i;
     const temPreco = a.preco_litro != null && a.preco_litro !== "";
+    const custo = custoDoAbastecimento(a);
+    const tanque = doTanque(a);
     return D.linha({
       data: a.data, maquina: m?.nome ?? "—", tipo: rotulo(TIPO_MAQUINA, m?.tipo), placa: m?.placa_ou_serie,
-      litros: toNum(a.litros), preco: temPreco ? toNum(a.preco_litro) : null,
-      total: temPreco ? { f: `ROUND(${colunaLetra(cLitros)}${linha}*${colunaLetra(cPreco)}${linha},2)`, v: valorDiesel(a) } : null,
+      litros: toNum(a.litros),
+      preco: tanque && toNum(a.litros) > 0 ? Math.round((toNum(a.custo_saida) / toNum(a.litros)) * 10000) / 10000 : temPreco ? toNum(a.preco_litro) : null,
+      total: tanque ? { v: custo ?? 0, formato: "decimal2" } : temPreco ? { f: `ROUND(${colunaLetra(cLitros)}${linha}*${colunaLetra(cPreco)}${linha},2)`, v: valorDiesel(a) } : null,
       leitura: a.medidor_leitura == null ? null : toNum(a.medidor_leitura), medidor: rotulo(MEDIDOR, m?.medidor),
       operador: umaLinha(a.operador), centro: ref.centro(a.centro_custo_id), atividade: ref.atividade(a.centro_custo_id),
-      origem: rotulo(ORIGEM, a.origem), obs: umaLinha(a.notas),
+      origem: rotulo(ORIGEM, a.origem), obs: [tanque ? "Custo médio do tanque" : "", umaLinha(a.notas)].filter(Boolean).join(" · "),
     });
   });
   const litros = arred(abast.reduce((s, x) => s + toNum(x.a.litros), 0));
   const custoDiesel = arred(abast.reduce((s, x) => s + valorDiesel(x.a), 0));
-  const semPreco = abast.filter((x) => x.a.preco_litro == null || x.a.preco_litro === "").length;
+  const semPreco = abast.filter((x) => custoDoAbastecimento(x.a) == null).length;
+  const algumDoTanque = abast.some((x) => doTanque(x.a));
   const rodapeDiesel: Celula[][] = [
     D.linha({
       data: negrito("Total do mês"),
@@ -439,6 +490,9 @@ export function montarPacoteXlsx(d: DadosPacote): PlanilhaXlsx[] {
       total: dinheiro(custoDiesel, comDados(abast.length, `SUM(${faixa(cTotal, posD.inicioDados, posD.fimDados)})`), true),
     }),
   ];
+  if (algumDoTanque) {
+    rodapeDiesel.push(nota("Abastecimento que saiu do tanque vale pelo custo médio do tanque (o mesmo das telas do Gestão); os demais, litros × preço."));
+  }
   if (semPreco > 0) {
     rodapeDiesel.push(nota(`${semPreco} ${semPreco === 1 ? "abastecimento sem preço por litro: os litros contam, o custo não" : "abastecimentos sem preço por litro: os litros contam, o custo não"}.`));
   }
@@ -494,10 +548,10 @@ export function montarPacoteXlsx(d: DadosPacote): PlanilhaXlsx[] {
   add([]);
 
   const centrosAtivos = d.centros.filter((c) => c.ativo).sort((a, b) => compara(a.nome, b.nome));
-  const resultado = resultadoPorCentro(centrosAtivos, d.titulosMes, d.abastecimentos, d.periodo);
+  const resultado = resultadoPorCentro(centrosAtivos, d.titulosMes, d.abastecimentos, d.periodo, { consumos: d.consumos, partesNotas: d.partesNotas });
   const comMovimento = resultado.linhas.filter((l) => l.custo > 0 || l.receita > 0);
   const temSemCentro = resultado.semCentro.custo > 0 || resultado.semCentro.receita > 0;
-  add([negrito("Resultado por centro — contas pelo vencimento no mês, diesel pelo abastecimento")]);
+  add([negrito("Resultado por centro — contas pelo vencimento no mês, estoque e diesel pelo uso")]);
   if (comMovimento.length === 0 && !temSemCentro) {
     add(nota("Sem movimento por centro neste mês."));
   } else {
@@ -523,7 +577,7 @@ export function montarPacoteXlsx(d: DadosPacote): PlanilhaXlsx[] {
   add([]);
   add([negrito("Como ler")]);
   add(nota("Caixa: pagamentos e recebimentos com baixa registrada dentro do mês (regime de caixa)."));
-  add(nota("Resultado por centro: contas pelo vencimento no mês, sem as canceladas; diesel pelo abastecimento (litros × preço). Compra de diesel para estoque não conta de novo como custo."));
+  add(nota("Resultado por centro: contas pelo vencimento no mês, sem as canceladas; o que saiu do estoque e o diesel pela data do uso (diesel pelo custo médio do tanque; sem tanque, litros × preço). Compra que entrou no estoque não é custo na compra: vira custo na saída. É a mesma conta das telas de Fechamento, Atividades e Resultado."));
   add(nota("Caixa, em aberto, notas e diesel são fórmulas ligadas às outras abas: corrigiu um valor lá, o resumo acompanha."));
   add(nota("Gerado pelo Agraas Gestão a partir dos lançamentos da fazenda. Confira antes de escriturar."));
 
@@ -578,7 +632,7 @@ export function montarPacoteCsv(d: DadosPacote): string {
   for (const a of abast) {
     linhas.push(csvLinha([
       dataBR(a.data), csvTexto(ref.maquina(a.maquina_id)?.nome ?? ""), csvNumero(a.litros), csvNumero(a.preco_litro, 4),
-      a.preco_litro != null && a.preco_litro !== "" ? csvNumero(valorDiesel(a)) : "", csvNumero(a.medidor_leitura, 1),
+      custoDoAbastecimento(a) != null ? csvNumero(valorDiesel(a)) : "", csvNumero(a.medidor_leitura, 1),
       csvTexto(a.operador), csvTexto(ref.centro(a.centro_custo_id)), csvTexto(ref.atividade(a.centro_custo_id)),
       csvTexto(rotulo(ORIGEM, a.origem)),
     ]));

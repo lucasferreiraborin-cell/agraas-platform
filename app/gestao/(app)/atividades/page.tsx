@@ -12,6 +12,7 @@ import SeletorMes from "../fechamento/SeletorMes";
 import NovoCentroForm from "./NovoCentroForm";
 import { BarrasDivergentes } from "../barras";
 import { criarCentro } from "./actions";
+import { carregarExtrasDoResultado } from "@/lib/gestao/custo-leitura";
 
 export const metadata: Metadata = { title: "Atividades" };
 export const dynamic = "force-dynamic";
@@ -43,17 +44,21 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
 
   const [titulosQ, abastQ] = await Promise.all([
     // aberto/pago (e não "≠ cancelado"): previsão (183) não entra no resultado.
-    supabase.from("titulos_financeiros").select("tipo, valor, status, vencimento, data_baixa, valor_baixa, centro_custo_id, natureza")
+    supabase.from("titulos_financeiros").select("tipo, valor, status, vencimento, data_baixa, valor_baixa, centro_custo_id, natureza, fiscal_invoice_id, fiscal_note_id")
       .eq("client_id", clientId).in("status", ["aberto", "pago"])
       .gte("vencimento", periodo.inicio).lte("vencimento", periodo.fim).limit(5000),
-    supabase.from("abastecimentos").select("data, litros, preco_litro, centro_custo_id")
+    supabase.from("abastecimentos").select("id, data, litros, preco_litro, centro_custo_id")
       .eq("client_id", clientId).gte("data", periodo.inicio).lte("data", periodo.fim).limit(5000),
   ]);
 
   const centros = (centrosQ.data ?? []) as unknown as CentroRow[];
   const titulos = (titulosQ.error ? [] : titulosQ.data ?? []) as unknown as TituloRow[];
-  const abast = (abastQ.error ? [] : abastQ.data ?? []) as unknown as AbastecimentoRow[];
-  const r = resultadoPorCentro(centros, titulos, abast, periodo);
+  // Mesma regra do Resultado: consumo do estoque, diesel pelo custo do tanque e a parte da nota que foi para o estoque fora do custo.
+  const extras = await carregarExtrasDoResultado(
+    supabase, clientId, periodo, titulos,
+    (abastQ.error ? [] : abastQ.data ?? []) as unknown as Array<AbastecimentoRow & { id: string }>,
+  );
+  const r = resultadoPorCentro(centros, titulos, extras.abastecimentos, periodo, { consumos: extras.consumos, partesNotas: extras.partesNotas });
 
   const porAtividade = new Map<string, LinhaResultado[]>();
   for (const l of r.linhas) {
@@ -152,6 +157,9 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
                               </td>
                               <td className={`${td} text-right tabular-nums`}>
                                 {brl(l.custo)}
+                                {l.custoConsumo > 0 && (
+                                  <span className="block text-[.72rem] text-[var(--text-muted)]">estoque usado {brl(l.custoConsumo)}</span>
+                                )}
                                 {l.custoDiesel > 0 && (
                                   <span className="block text-[.72rem] text-[var(--text-muted)]">diesel {brl(l.custoDiesel)}</span>
                                 )}
@@ -184,8 +192,9 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
           )}
 
           <p className="text-[.75rem] text-[var(--text-muted)]">
-            Custo: contas a pagar com vencimento no mês, mais o diesel abastecido (litros × preço). Receita: contas a receber com vencimento no mês.
-            A compra de diesel não entra como custo: ela vai para o estoque e vira custo quando a máquina abastece.
+            Custo: contas a pagar com vencimento no mês, mais o que saiu do estoque no mês e o diesel abastecido (pelo custo do tanque;
+            sem tanque, litros × preço). Receita: contas a receber com vencimento no mês. Compra que entrou no estoque não é custo na
+            compra: vira custo quando o item sai (a parte da nota em aplicação direta é custo na compra). É a mesma conta do Resultado.
             Total do mês: custo {brl(r.total.custo)} · receita {brl(r.total.receita)} · margem {brl(r.total.margem)}.
           </p>
         </div>

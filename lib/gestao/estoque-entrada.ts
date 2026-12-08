@@ -55,6 +55,83 @@ export function notaEhCompra(n: {
   }).tipo === "pagar";
 }
 
+/**
+ * Direção da nota do ponto de vista do CLIENTE: "entrada" (compra) ou "saida"
+ * (venda) — o mesmo critério do resto do Gestão (notaEhCompra: títulos
+ * gerados, depois documento do emitente × destinatário com o tpNF pelos
+ * CFOPs). Nunca pelo CFOP sozinho: a compra do produtor chega com CFOP de
+ * saída do fornecedor, e fiscal_invoices.direction é gravada assim. Sem
+ * nenhum dado para decidir, vale a direção gravada (ou null).
+ */
+export function direcaoParaCliente(n: {
+  numero?: string | null;
+  tiposTitulos?: Iterable<string> | null;
+  cfops?: Array<string | null | undefined> | null;
+  emitenteDoc?: string | null;
+  destinatarioDoc?: string | null;
+  direcaoGravada?: string | null;
+}): "entrada" | "saida" | null {
+  const tipos = [...(n.tiposTitulos ?? [])];
+  const cfops = (n.cfops ?? []).filter((c) => !!(c ?? "").trim());
+  const temDado = /^VENDA-BACKFILL/i.test(n.numero ?? "") || tipos.length > 0 || cfops.length > 0
+    || !!(n.emitenteDoc ?? "").replace(/\D/g, "") || !!(n.destinatarioDoc ?? "").replace(/\D/g, "");
+  if (!temDado) return n.direcaoGravada === "entrada" || n.direcaoGravada === "saida" ? n.direcaoGravada : null;
+  return notaEhCompra({ numero: n.numero, tiposTitulos: tipos, cfops, emitenteDoc: n.emitenteDoc, destinatarioDoc: n.destinatarioDoc })
+    ? "entrada" : "saida";
+}
+
+/* ───────────── Nota a conferir (Início, Fechamento, Estoque e Notas) ───────────── */
+
+/** Nota de compra antiga (antes do controle de estoque) não vira pendência: a conferência olha 90 dias. */
+export const JANELA_CONFERENCIA_DIAS = 90;
+
+export type OrigemNota = "canonica" | "legado";
+
+/** Status que ainda pede revisão: fiscal_invoices 'pending_review'; fiscal_notes 'pendente' ou 'erro'. */
+export function statusPendente(origem: OrigemNota, status: string | null | undefined): boolean {
+  const s = (status ?? "").trim();
+  return origem === "canonica" ? s === "pending_review" : s === "pendente" || s === "erro";
+}
+
+/** Status válido pela CHECK de cada tabela para "conferida" (fiscal_notes só aceita pendente/validada/erro). */
+export function statusConferida(origem: OrigemNota): "reviewed" | "validada" {
+  return origem === "canonica" ? "reviewed" : "validada";
+}
+
+export type SituacaoNota = {
+  origem: OrigemNota;
+  status: string | null;
+  /** É compra do cliente (notaEhCompra). */
+  compra: boolean;
+  /** Itens lidos da nota. */
+  itens: number;
+  /** Itens ainda sem entrada no estoque (nem aplicação direta). */
+  pendentes: number;
+  /** yyyy-mm-dd (emissão; sem ela, criação). */
+  data: string | null;
+};
+
+/**
+ * A nota ainda pede conferência? Critério ÚNICO de Início, Fechamento,
+ * Estoque e Notas (04/12/2026: Início e Fechamento diziam 6, o Estoque 1).
+ * - Nota rejeitada ou arquivada: não.
+ * - Compra com itens: a conferência da compra É a entrada no estoque — pede
+ *   conferência enquanto houver item sem entrada, se for dos últimos 90 dias
+ *   (ou ainda estiver com status pendente). Com todos os itens no estoque,
+ *   está conferida, mesmo que o status gravado ainda diga "pendente".
+ * - Venda ou nota sem itens lidos: vale o status (pendente = a conferir).
+ * `desde` = início da janela de 90 dias (null = sem janela).
+ */
+export function notaAConferir(n: SituacaoNota, desde: string | null): boolean {
+  const s = (n.status ?? "").trim();
+  if (s === "rejected" || s === "archived") return false;
+  if (n.compra && n.itens > 0) {
+    if (n.pendentes <= 0) return false;
+    return statusPendente(n.origem, n.status) || !desde || !n.data || n.data >= desde;
+  }
+  return statusPendente(n.origem, n.status);
+}
+
 export type ApelidoConversao = { unidadeNota: string | null; fatorConversao: number | null };
 export type FatorEntrada = { fator: number | null; origem: "lembrado" | "calculado" | "desconhecido" };
 

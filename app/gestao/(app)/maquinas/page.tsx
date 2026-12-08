@@ -6,7 +6,7 @@ import {
   BotaoLink, Cartao, EmAtivacao, Kpi, Selo, Tabela, Titulo, Vazio, btnSecundario, td, th,
 } from "../ui";
 import {
-  carregarAbastecimentos, carregarCentros, carregarComprasDiesel, carregarMaquinas,
+  carregarAbastecimentos, carregarAjustesDoTanque, carregarCentros, carregarComprasDiesel, carregarMaquinas,
   ORIGEM_NOME, TIPO_MAQUINA,
 } from "./dados";
 import { FormAbastecimento } from "./FormAbastecimento";
@@ -26,11 +26,12 @@ const linkMaquina = "font-semibold text-[var(--primary-hover)] underline-offset-
 export default async function MaquinasPage() {
   const { supabase, clientId } = await contextoGestao();
 
-  const [mq, ab, centros, notas] = await Promise.all([
+  const [mq, ab, centros, notas, ajustesTanque] = await Promise.all([
     carregarMaquinas(supabase, clientId),
     carregarAbastecimentos(supabase, clientId),
     carregarCentros(supabase, clientId),
     carregarComprasDiesel(supabase, clientId),
+    carregarAjustesDoTanque(supabase, clientId),
   ]);
 
   if (mq.ausente || ab.ausente) {
@@ -58,16 +59,18 @@ export default async function MaquinasPage() {
   const corteAlerta = somaDias(hoje, -30);
 
   const medidores = Object.fromEntries(maquinas.map((m) => [m.id, m.medidor])) as Record<string, Medidor>;
-  const analise = analisarDiesel({ comprasDiesel: compras, abastecimentos }, medidores);
+  const analise = analisarDiesel({ comprasDiesel: compras, abastecimentos, ajustesTanque }, medidores);
   const doMes = abastecimentos.filter((a) => a.data >= inicio && a.data <= fim);
-  const custoMes = custoDe(doMes, analise.precoMedio);
+  // 08/12/2026: custo pela regra única de todas as telas (saída do tanque; sem saída,
+  // litros × preço). Sem a estimativa pelo preço médio, que só existia aqui.
+  const custoMes = custoDe(doMes);
 
   // 04/12/2026: diesel por máquina nos últimos 30 dias, em R$ (mesma unidade para
   // todas: consumo médio não entra porque trator é L/h e caminhonete é km/L).
   const ultimos30 = abastecimentos.filter((a) => a.data >= corteAlerta && a.data <= hoje);
   const dieselPorMaquina = maquinas
     .map((m) => {
-      const c = custoDe(ultimos30.filter((a) => a.maquina_id === m.id), analise.precoMedio);
+      const c = custoDe(ultimos30.filter((a) => a.maquina_id === m.id));
       const alto = analise.porMaquina.get(m.id)?.intervalos.some((i) => i.foraDoPadrao && i.data >= corteAlerta) ?? false;
       return { m, custo: c.custo, litros: c.litros, alto };
     })
@@ -85,9 +88,12 @@ export default async function MaquinasPage() {
   const semNotas = compras.length === 0;
   const { conferencia, estoque } = analise;
 
+  // Ajuste da régua, entrada sem nota e saída manual do tanque: o mesmo saldo da Conferência do tanque.
+  const ajuste = estoque.ajustes ?? 0;
+  const textoAjuste = Math.abs(ajuste) >= 0.5 ? ` ${ajuste < 0 ? "−" : "+"} ${litros(Math.abs(ajuste))} de ajuste no tanque` : "";
   const kpiEstoque = semNotas
     ? { valor: "—", detalhe: "Sem nota de diesel importada", tom: "neutro" as const }
-    : { valor: litros(estoque.saldo), detalhe: `${litros(estoque.comprado)} comprados − ${litros(estoque.abastecido)} abastecidos`, tom: estoque.saldo < 0 ? "perigo" as const : "neutro" as const };
+    : { valor: litros(estoque.saldo), detalhe: `${litros(estoque.comprado)} comprados − ${litros(estoque.abastecido)} abastecidos${textoAjuste}`, tom: estoque.saldo < 0 ? "perigo" as const : "neutro" as const };
 
   const kpiConferencia =
     conferencia.situacao === "sem_compras"
@@ -107,10 +113,12 @@ export default async function MaquinasPage() {
       />
 
       <div className="space-y-6">
-        {semNotas && (
+        {(semNotas || notas.falhou) && (
           <p role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[.85rem] text-amber-900">
             {notas.falhou
-              ? "Não foi possível ler as notas fiscais agora. O estoque e o preço médio ficam vazios até a próxima atualização."
+              ? semNotas
+                ? "Não foi possível ler as notas fiscais agora. O estoque e o preço médio ficam vazios até a próxima atualização."
+                : "Parte das notas fiscais não pôde ser lida agora: o comprado e o preço médio podem estar incompletos."
               : "Nenhuma nota de diesel (NCM 2710.19.21) encontrada. Os números abaixo vêm só dos abastecimentos; o estoque e o preço médio aparecem quando uma NF-e de diesel entrar."}
           </p>
         )}
@@ -123,7 +131,7 @@ export default async function MaquinasPage() {
             detalhe={
               custoMes.litrosSemPreco > 0
                 ? `${litros(custoMes.litrosSemPreco)} sem preço, fora da conta`
-                : custoMes.estimado ? "Inclui estimativa pelo preço médio" : undefined
+                : doMes.some((a) => (a.custo_saida ?? 0) > 0) ? "Pelo custo médio do tanque" : "Litros × preço do litro"
             }
           />
           <Kpi
@@ -195,7 +203,7 @@ export default async function MaquinasPage() {
               <tbody>
                 {maquinas.map((m) => {
                   const r = analise.porMaquina.get(m.id);
-                  const custo = custoDe(doMes.filter((a) => a.maquina_id === m.id), analise.precoMedio);
+                  const custo = custoDe(doMes.filter((a) => a.maquina_id === m.id));
                   const consumoAlto = r?.intervalos.some((i) => i.foraDoPadrao && i.data >= corteAlerta) ?? false;
                   return (
                     <tr key={m.id}>

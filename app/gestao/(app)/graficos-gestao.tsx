@@ -56,7 +56,9 @@ export function MiniCaixa({ pontos, descricao }: { pontos: PontoCaixa[]; descric
   );
 }
 
-// ─────────────── Receita × custo × resultado, mês a mês ───────────────
+// ─────────────── Receita × custo × resultado operacional, mês a mês ───────────────
+// A linha é o RESULTADO OPERACIONAL (receitas − custos), a mesma linha "= Resultado
+// operacional" da tabela; investimentos e financeiro ficam fora dela.
 
 export type PontoResultado = { chave: string; rotulo: string; titulo: string; receita: number; custo: number; resultado: number };
 
@@ -98,7 +100,7 @@ export function GraficoResultadoMensal({ pontos, descricao, altura = 260 }: { po
                       <LinhaDica cor={COR_GRAFICO.negativo} rotulo="Custo" valor={p.custo} />
                     </div>
                     <div className="mt-2 border-t border-[var(--border)] pt-2">
-                      <LinhaDica cor={COR_GRAFICO.tinta} rotulo="Resultado" valor={p.resultado} linha />
+                      <LinhaDica cor={COR_GRAFICO.tinta} rotulo="Resultado operacional" valor={p.resultado} linha />
                     </div>
                   </div>
                 );
@@ -116,7 +118,7 @@ export function GraficoResultadoMensal({ pontos, descricao, altura = 260 }: { po
       <figcaption className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[.75rem] text-[var(--text-muted)]">
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: COR_GRAFICO.positivo }} />Receita</span>
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: COR_GRAFICO.negativo }} />Custo</span>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4" style={{ background: COR_GRAFICO.tinta }} />Resultado</span>
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4" style={{ background: COR_GRAFICO.tinta }} />Resultado operacional</span>
       </figcaption>
     </figure>
   );

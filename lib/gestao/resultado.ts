@@ -28,13 +28,21 @@ export type TituloRow = {
   centro_custo_id: string | null;
   /** 'estoque' = compra que vira estoque (ex.: diesel); o custo entra no consumo, não na compra. */
   natureza?: string | null;
+  /** Nota de origem: a parte dela que entrou no estoque não é custo (parteDoTitulo). */
+  fiscal_invoice_id?: string | null;
+  fiscal_note_id?: string | null;
 };
+
+/** Saída do estoque com custo, pela data do uso (o mesmo ConsumoDemo do Resultado). */
+export type ConsumoRow = { data: string; custo: number; centroId: string | null };
 
 export type AbastecimentoRow = {
   data: string;
   litros: number | string;
   preco_litro: number | string | null;
   centro_custo_id: string | null;
+  /** Custo gravado na saída do tanque ligada ao abastecimento (custo médio do tanque). */
+  custo_saida?: number | string | null;
 };
 
 export function toNum(v: unknown): number {
@@ -51,8 +59,116 @@ export function noPeriodo(iso: string | null | undefined, p: Periodo): boolean {
   return !!iso && iso >= p.inicio && iso <= p.fim;
 }
 
-export function valorDiesel(a: Pick<AbastecimentoRow, "litros" | "preco_litro">): number {
-  return arred(toNum(a.litros) * toNum(a.preco_litro));
+/**
+ * Custo de UM abastecimento — regra única de todas as telas (Início, Atividades,
+ * Fechamento, Resultado, Máquinas, pacote do contador): o custo gravado na
+ * saída do tanque (custo médio do estoque); sem saída, litros × preço do
+ * litro. Arredondado em centavos aqui, uma vez por abastecimento; as telas só
+ * somam. null = sem saída e sem preço (fica fora do custo; os litros contam).
+ * Antes cada tela fazia a sua conta (04/12: R$ 4.168,83 × 4.168,82 × 4.214).
+ */
+export function custoDoAbastecimento(a: { litros: number | string; preco_litro: number | string | null; custo_saida?: number | string | null }): number | null {
+  const saida = toNum(a.custo_saida);
+  if (saida > 0) return arred(saida);
+  const preco = toNum(a.preco_litro);
+  if (preco > 0) return arred(toNum(a.litros) * preco);
+  return null;
+}
+
+export function valorDiesel(a: Pick<AbastecimentoRow, "litros" | "preco_litro" | "custo_saida">): number {
+  return custoDoAbastecimento(a) ?? 0;
+}
+
+/* ------------------- Compra que entrou no estoque ------------------- */
+
+/**
+ * Quanto de uma nota passou pelo estoque gerencial, em R$ (pela entrada de
+ * cada item): `estoque` = itens que entraram num almoxarifado; `direto` =
+ * itens lançados como aplicação direta (máquina ou centro); `total` = valor
+ * da nota.
+ */
+export type ParteNota = { total: number; estoque: number; direto: number };
+
+/** Movimento de estoque gravado a partir de uma nota (reference_table = a nota). */
+export type MovimentoDeNota = {
+  notaId: string;
+  destinoTipo?: string | null;
+  movementType?: string | null;
+  custoTotal?: number | string | null;
+  /** Para a entrada antiga sem custo gravado (aprovação na controladoria): quantidade × custo do lote. */
+  quantidade?: number | string | null;
+  custoUnitLote?: number | string | null;
+};
+
+/** +1 entra, −1 sai (mesma regra de sinalDoMovimento em lib/gestao/estoque.ts). */
+const sinalMov = (m: { destinoTipo?: string | null; movementType?: string | null }) =>
+  m.destinoTipo ? (m.destinoTipo === "entrada" ? 1 : -1) : m.movementType === "entry" ? 1 : -1;
+
+export function partesDasNotas(movs: MovimentoDeNota[], totais: Map<string, number>): Map<string, ParteNota> {
+  const acc = new Map<string, { estoque: number; direto: number }>();
+  for (const m of movs) {
+    const v = m.custoTotal != null && m.custoTotal !== "" ? toNum(m.custoTotal) : toNum(m.quantidade) * toNum(m.custoUnitLote);
+    if (!(v > 0)) continue;
+    const a = acc.get(m.notaId) ?? { estoque: 0, direto: 0 };
+    if (sinalMov(m) > 0) a.estoque += v;
+    else a.direto += v;
+    acc.set(m.notaId, a);
+  }
+  const partes = new Map<string, ParteNota>();
+  for (const [id, a] of acc) {
+    const total = toNum(totais.get(id));
+    partes.set(id, { total: total > 0 ? total : arred(a.estoque + a.direto), estoque: arred(a.estoque), direto: arred(a.direto) });
+  }
+  return partes;
+}
+
+const fracao = (parte: number, total: number) => (total > 0 ? Math.min(1, Math.max(0, parte / total)) : parte > 0 ? 1 : 0);
+
+/**
+ * Que parte de uma conta a pagar é custo do período e que parte é compra para
+ * o estoque (fora do resultado). Regra: a compra que entrou no estoque não é
+ * custo — o custo é a saída (consumo); a parte da nota em aplicação direta
+ * continua custo na compra.
+ * - natureza 'custo' (ou vazia) ligada a nota: sai do custo a fração da nota
+ *   que entrou no estoque (estoque ÷ total da nota); o resto — aplicação
+ *   direta, frete, imposto, item ainda não conferido — continua custo.
+ * - natureza 'estoque' (compra só de diesel): fica fora do custo (entra no
+ *   abastecimento), menos a fração lançada como aplicação direta.
+ * - Sem nota, sem entrada no estoque, receita, investimento ou financeiro: a
+ *   conta inteira segue a natureza dela, como antes.
+ * Proporcional por parcela: cada parcela leva a mesma fração.
+ */
+export function parteDoTitulo(
+  t: { tipo?: string; natureza?: string | null; fiscal_invoice_id?: string | null; fiscal_note_id?: string | null },
+  valor: number,
+  partes?: Map<string, ParteNota> | null,
+): { custo: number; estoque: number } {
+  const nat = t.natureza ?? "custo";
+  if (t.tipo === "receber" || (nat !== "custo" && nat !== "estoque")) return { custo: valor, estoque: 0 };
+  const p = partes ? (t.fiscal_invoice_id ? partes.get(t.fiscal_invoice_id) : undefined) ?? (t.fiscal_note_id ? partes.get(t.fiscal_note_id) : undefined) : undefined;
+  if (nat === "estoque") {
+    const custo = p ? arred(valor * fracao(p.direto, p.total)) : 0;
+    return { custo, estoque: arred(valor - custo) };
+  }
+  if (!p || p.estoque <= 0) return { custo: valor, estoque: 0 };
+  const estoque = arred(valor * fracao(p.estoque, p.total));
+  return { custo: arred(valor - estoque), estoque };
+}
+
+/**
+ * Como um movimento de estoque entra no custo:
+ * - 'consumo': saída com custo (uso de insumo, peça, ajuste de perda) — custo pela data do uso;
+ * - 'abastecimento': saída do tanque ligada a um abastecimento — entra como diesel, pelo abastecimento;
+ * - 'nota': aplicação direta lançada na entrada da nota — o custo já está na conta da nota;
+ * - null: entrada (compra) ou saída sem custo.
+ */
+export function papelDoMovimento(m: {
+  destinoTipo?: string | null; movementType?: string | null; referenciaTabela?: string | null; custoTotal?: number | string | null;
+}): "consumo" | "abastecimento" | "nota" | null {
+  if (sinalMov(m) > 0) return null;
+  if (m.referenciaTabela === "abastecimentos") return "abastecimento";
+  if (m.referenciaTabela === "fiscal_invoices" || m.referenciaTabela === "fiscal_notes") return "nota";
+  return toNum(m.custoTotal) > 0 ? "consumo" : null;
 }
 
 /* ------------------------------ Mês ------------------------------ */
@@ -77,6 +193,8 @@ export function mesVizinho(primeiroDia: string, delta: number): string {
 export type LinhaResultado = {
   centro: CentroRow;
   custoTitulos: number;
+  /** Saídas do estoque com custo (insumo usado, peça, perda), pela data do uso. */
+  custoConsumo: number;
   custoDiesel: number;
   custo: number;
   receita: number;
@@ -87,30 +205,34 @@ export type LinhaResultado = {
 
 export type ResultadoGeral = {
   linhas: LinhaResultado[];
-  semCentro: { custoTitulos: number; custoDiesel: number; custo: number; receita: number };
+  semCentro: { custoTitulos: number; custoConsumo: number; custoDiesel: number; custo: number; receita: number };
   total: { custo: number; receita: number; margem: number };
 };
 
 /**
- * Custo = títulos a pagar + diesel abastecido (litros × preço). Receita = títulos
- * a receber. Regime por vencimento no período; cancelados ficam de fora, e as
- * previsões (status 'previsto', migration 183) também — não são dívida ainda.
- * Compra com natureza 'estoque' (diesel) NÃO entra como custo: o custo do diesel
- * é reconhecido no abastecimento (consumo), evitando contar duas vezes.
+ * Custo = parte custo das contas a pagar (parteDoTitulo) + consumo do estoque
+ * + diesel abastecido (custoDoAbastecimento). Receita = contas a receber. A
+ * MESMA regra do Resultado (montarDemonstrativo, competência): contas pelo
+ * vencimento no período; consumo e diesel pela data do uso. Canceladas e
+ * previsões (183) ficam de fora. Compra que entrou no estoque NÃO é custo:
+ * vira custo na saída (consumo) — sem isso o insumo contava duas vezes. Sem
+ * `extras`, nada de consumo nem de separação por nota (como antes da 08/12).
  */
 export function resultadoPorCentro(
   centros: CentroRow[],
   titulos: TituloRow[],
   abastecimentos: AbastecimentoRow[],
   periodo: Periodo,
+  extras: { consumos?: ConsumoRow[]; partesNotas?: Map<string, ParteNota> | null } = {},
 ): ResultadoGeral {
-  type Acc = { pagar: number; receber: number; diesel: number };
+  type Acc = { pagar: number; receber: number; consumo: number; diesel: number };
+  const vazio = (): Acc => ({ pagar: 0, receber: 0, consumo: 0, diesel: 0 });
   const acc = new Map<string, Acc>();
-  const sem: Acc = { pagar: 0, receber: 0, diesel: 0 };
+  const sem: Acc = vazio();
   const pega = (id: string | null): Acc => {
     if (!id) return sem;
     let a = acc.get(id);
-    if (!a) { a = { pagar: 0, receber: 0, diesel: 0 }; acc.set(id, a); }
+    if (!a) { a = vazio(); acc.set(id, a); }
     return a;
   };
   const conhecidos = new Set(centros.map((c) => c.id));
@@ -118,10 +240,16 @@ export function resultadoPorCentro(
 
   for (const t of titulos) {
     if (t.status === "cancelado" || t.status === "previsto" || !noPeriodo(t.vencimento, periodo)) continue;
-    if (t.tipo === "pagar" && t.natureza && t.natureza !== "custo") continue;
-    const a = alvo(t.centro_custo_id);
-    if (t.tipo === "pagar") a.pagar += toNum(t.valor);
-    else if (t.tipo === "receber") a.receber += toNum(t.valor);
+    if (t.tipo === "pagar") {
+      const nat = t.natureza ?? "custo";
+      if (nat !== "custo" && nat !== "estoque") continue; // investimento e financeiro: fora do custo do mês
+      const { custo } = parteDoTitulo(t, toNum(t.valor), extras.partesNotas);
+      if (custo !== 0) alvo(t.centro_custo_id).pagar += custo;
+    } else if (t.tipo === "receber") alvo(t.centro_custo_id).receber += toNum(t.valor);
+  }
+  for (const c of extras.consumos ?? []) {
+    if (!noPeriodo(c.data, periodo)) continue;
+    alvo(c.centroId).consumo += toNum(c.custo);
   }
   for (const ab of abastecimentos) {
     if (!noPeriodo(ab.data, periodo)) continue;
@@ -129,8 +257,8 @@ export function resultadoPorCentro(
   }
 
   const linhas: LinhaResultado[] = centros.map((centro) => {
-    const a = acc.get(centro.id) ?? { pagar: 0, receber: 0, diesel: 0 };
-    const custo = arred(a.pagar + a.diesel);
+    const a = acc.get(centro.id) ?? vazio();
+    const custo = arred(a.pagar + a.consumo + a.diesel);
     const receita = arred(a.receber);
     const base = atividade(centro.atividade).base;
     let porBase: LinhaResultado["porBase"] = null;
@@ -142,6 +270,7 @@ export function resultadoPorCentro(
     return {
       centro,
       custoTitulos: arred(a.pagar),
+      custoConsumo: arred(a.consumo),
       custoDiesel: arred(a.diesel),
       custo,
       receita,
@@ -150,13 +279,13 @@ export function resultadoPorCentro(
     };
   });
 
-  const semCusto = arred(sem.pagar + sem.diesel);
+  const semCusto = arred(sem.pagar + sem.consumo + sem.diesel);
   const custoTotal = arred(linhas.reduce((s, l) => s + l.custo, 0) + semCusto);
   const receitaTotal = arred(linhas.reduce((s, l) => s + l.receita, 0) + sem.receber);
   return {
     linhas,
     semCentro: {
-      custoTitulos: arred(sem.pagar), custoDiesel: arred(sem.diesel),
+      custoTitulos: arred(sem.pagar), custoConsumo: arred(sem.consumo), custoDiesel: arred(sem.diesel),
       custo: semCusto, receita: arred(sem.receber),
     },
     total: { custo: custoTotal, receita: receitaTotal, margem: arred(receitaTotal - custoTotal) },

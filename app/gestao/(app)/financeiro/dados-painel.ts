@@ -1,9 +1,10 @@
 import { colunaAusente, recursoAusente, tabelaAusente, type GestaoContexto } from "@/lib/gestao/contexto";
 import { lerTodas } from "@/lib/gestao/exportar-leitura";
 import type { ContaBancaria } from "@/lib/gestao/caixa-projecao";
-import type { ConsumoDemo, DieselDemo } from "@/lib/gestao/demonstrativo";
-import { sinalDoMovimento } from "@/lib/gestao/estoque";
-import { arred, toNum } from "@/lib/gestao/resultado";
+import { toNum } from "@/lib/gestao/resultado";
+
+// Consumo do estoque e diesel: regra única em lib/gestao/custo-leitura.ts (08/12/2026).
+export { carregarConsumo, type LeituraConsumo } from "@/lib/gestao/custo-leitura";
 
 /**
  * Leituras do Financeiro 2.0 (visão geral, resultado, projeção, contas
@@ -39,10 +40,13 @@ export type TituloFin = {
   bank_account_id: string | null;
   categoria_id: string | null;
   fornecedor_id: string | null;
+  /** Nota de origem: base da separação custo × compra para o estoque (parteDoTitulo). */
+  fiscal_invoice_id: string | null;
+  fiscal_note_id: string | null;
 };
 
 const COLS_BASE =
-  "id, tipo, descricao, valor, vencimento, status, data_baixa, valor_baixa, natureza, centro_custo_id, contraparte_nome, contraparte_doc, bank_account_id";
+  "id, tipo, descricao, valor, vencimento, status, data_baixa, valor_baixa, natureza, centro_custo_id, contraparte_nome, contraparte_doc, bank_account_id, fiscal_invoice_id, fiscal_note_id";
 const COLS_183 = `${COLS_BASE}, categoria_id, fornecedor_id`;
 
 function paraTitulo(r: Registro): TituloFin {
@@ -62,6 +66,8 @@ function paraTitulo(r: Registro): TituloFin {
     bank_account_id: texto(r.bank_account_id),
     categoria_id: texto(r.categoria_id),
     fornecedor_id: texto(r.fornecedor_id),
+    fiscal_invoice_id: texto(r.fiscal_invoice_id),
+    fiscal_note_id: texto(r.fiscal_note_id),
   };
 }
 
@@ -128,77 +134,6 @@ export async function carregarContasBancarias(db: Db, clientId: string): Promise
     saldo_em: texto(c.saldo_em)?.slice(0, 10) ?? null,
   }));
   return { contas, comSaldo, indisponivel: false };
-}
-
-/* ───────────────────────────── Consumo (resultado) ───────────────────────────── */
-
-export type LeituraConsumo = {
-  consumos: ConsumoDemo[];
-  diesel: DieselDemo[];
-  /** Estoque gerencial (181) ou frota (172) indisponível: as linhas ficam de fora. */
-  semEstoque: boolean;
-  semFrota: boolean;
-};
-
-/**
- * Consumo do período: saídas do estoque com custo (pela data do movimento) e
- * diesel abastecido. O abastecimento que tirou diesel do tanque tem uma saída
- * ligada (reference_table = 'abastecimentos'): vale o custo dessa saída (custo
- * médio do tanque) e ela NÃO entra de novo no consumo. Sem saída ligada, o
- * custo é litros × preço do litro.
- */
-export async function carregarConsumo(db: Db, clientId: string, de: string, ate: string): Promise<LeituraConsumo> {
-  const [movs, prods, abast] = await Promise.all([
-    lerTodas<Registro>((a, b, c) => db.from("stock_movements")
-      .select("id, product_id, movement_type, destino_tipo, custo_total, centro_custo_id, data_movimento, reference_table, reference_id", contagem(c))
-      .eq("client_id", clientId).gte("data_movimento", de).lte("data_movimento", ate).not("custo_total", "is", null)
-      .order("id").range(a, b)),
-    lerTodas<Registro>((a, b, c) => db.from("products").select("id, categoria_gerencial_id", contagem(c))
-      .eq("client_id", clientId).not("categoria_gerencial_id", "is", null).order("id").range(a, b)),
-    lerTodas<Registro>((a, b, c) => db.from("abastecimentos").select("id, data, litros, preco_litro, centro_custo_id", contagem(c))
-      .eq("client_id", clientId).gte("data", de).lte("data", ate).order("id").range(a, b)),
-  ]);
-  const semEstoque = !!movs.erro;
-  const semFrota = !!abast.erro;
-  if (movs.erro && !recursoAusente(movs.erro)) console.error("[gestao/financeiro] consumo do estoque:", movs.erro.code, movs.erro.message);
-  if (abast.erro && !recursoAusente(abast.erro)) console.error("[gestao/financeiro] abastecimentos:", abast.erro.code, abast.erro.message);
-  if (prods.erro && !recursoAusente(prods.erro)) console.error("[gestao/financeiro] produtos:", prods.erro.code, prods.erro.message);
-
-  const categoriaDoProduto = new Map<string, string>();
-  for (const p of prods.erro ? [] : prods.linhas) {
-    const cat = texto(p.categoria_gerencial_id);
-    if (cat) categoriaDoProduto.set(String(p.id), cat);
-  }
-
-  const custoDoAbastecimento = new Map<string, number>();
-  const consumos: ConsumoDemo[] = [];
-  for (const m of movs.erro ? [] : movs.linhas) {
-    if (sinalDoMovimento({ destinoTipo: texto(m.destino_tipo), movementType: texto(m.movement_type) }) > 0) continue;
-    const custo = toNum(m.custo_total);
-    if (!(custo > 0)) continue;
-    if (m.reference_table === "abastecimentos" && texto(m.reference_id)) {
-      const id = String(m.reference_id);
-      custoDoAbastecimento.set(id, (custoDoAbastecimento.get(id) ?? 0) + custo);
-      continue;
-    }
-    const produto = texto(m.product_id);
-    consumos.push({
-      data: String(m.data_movimento ?? "").slice(0, 10),
-      custo: arred(custo),
-      categoriaId: produto ? categoriaDoProduto.get(produto) ?? null : null,
-      centroId: texto(m.centro_custo_id),
-    });
-  }
-
-  const diesel: DieselDemo[] = [];
-  for (const a of abast.erro ? [] : abast.linhas) {
-    const id = String(a.id);
-    const doTanque = custoDoAbastecimento.get(id);
-    const custo = doTanque != null ? doTanque : toNum(a.litros) * toNum(a.preco_litro);
-    if (!(custo > 0)) continue;
-    diesel.push({ data: String(a.data ?? "").slice(0, 10), custo: arred(custo), centroId: texto(a.centro_custo_id) });
-  }
-  return { consumos, diesel, semEstoque, semFrota };
 }
 
 /* ───────────────────────────── Centros ───────────────────────────── */

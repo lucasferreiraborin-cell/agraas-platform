@@ -121,7 +121,8 @@ export type FiltroLancamentos = {
   /** Ids de categoria, ou "sem" (sem categoria). */
   categorias?: string[] | "sem";
   natureza?: string;
-  centros?: string[];
+  /** Ids de centro, ou "sem" (sem centro de custo). */
+  centros?: string[] | "sem";
   conta?: string;
   limite: number;
 };
@@ -137,7 +138,8 @@ export function carregarLancamentos(db: Db, clientId: string, f: FiltroLancament
     if (f.categorias === "sem") q = q.is("categoria_id", null);
     else if (f.categorias) q = q.in("categoria_id", f.categorias.length ? f.categorias : [NENHUM]);
     if (f.natureza) q = q.eq("natureza", f.natureza);
-    if (f.centros) q = q.in("centro_custo_id", f.centros.length ? f.centros : [NENHUM]);
+    if (f.centros === "sem") q = q.is("centro_custo_id", null);
+    else if (f.centros) q = q.in("centro_custo_id", f.centros.length ? f.centros : [NENHUM]);
     if (f.conta) q = q.eq("bank_account_id", f.conta);
     return q.order(col, { ascending: true }).order("id").limit(f.limite);
   }, "lançamentos");

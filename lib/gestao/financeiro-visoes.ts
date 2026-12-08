@@ -417,6 +417,47 @@ export function naturezaSugerida(c: { grupo?: string | null; nome?: string | nul
   return "custo";
 }
 
+/* ───────────── Classificar uma conta (categoria + centro) ───────────── */
+
+/** A categoria serve para a conta? Receber ↔ receita; pagar ↔ despesa, investimento ou financeiro. */
+export function categoriaServeParaConta(tipoConta: string, tipoCategoria: string | null | undefined): boolean {
+  if (tipoConta === "receber") return tipoCategoria === "receita";
+  if (tipoConta === "pagar") return tipoCategoria === "despesa" || tipoCategoria === "investimento" || tipoCategoria === "financeiro";
+  return false;
+}
+
+/**
+ * Natureza da conta depois de classificar: investimento e financeiro saem do
+ * custo do mês pela categoria (mesma regra de naturezaSugerida); despesa
+ * mantém a conta da nota como estava — a compra de diesel continua 'estoque',
+ * o resto vira 'custo'.
+ */
+export function naturezaAoClassificar(
+  atual: string | null | undefined, categoria: { grupo?: string | null; nome?: string | null; tipo?: string | null },
+): Natureza {
+  const sugerida = naturezaSugerida(categoria);
+  if (sugerida === "investimento" || sugerida === "financeiro") return sugerida;
+  return atual === "estoque" ? "estoque" : "custo";
+}
+
+export type ErroClassificacao = "nao-encontrado" | "categoria" | "centro";
+
+/**
+ * Validação do "Classificar" (categoria + centro de custo de uma conta que
+ * veio de nota ou de lançamento). A categoria e o centro precisam ser do
+ * próprio cliente (quem chama só os acha filtrando client_id) e estar ativos.
+ */
+export function validarClassificacao(o: {
+  conta: { tipo: string; status: string } | null;
+  categoria: { tipo: string | null; ativo: boolean } | null;
+  centro: { ativo: boolean } | null;
+}): ErroClassificacao | null {
+  if (!o.conta || o.conta.status === "cancelado") return "nao-encontrado";
+  if (!o.categoria || !o.categoria.ativo || !categoriaServeParaConta(o.conta.tipo, o.categoria.tipo)) return "categoria";
+  if (!o.centro || !o.centro.ativo) return "centro";
+  return null;
+}
+
 export type HistoricoCategoria = Contraparte & Pick<TituloVisao, "categoria_id" | "created_at" | "tipo"> & { vencimento?: string | null };
 
 /** Chaves de busca de uma contraparte, da mais forte para a mais fraca. */

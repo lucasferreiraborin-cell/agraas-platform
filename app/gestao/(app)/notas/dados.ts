@@ -1,4 +1,7 @@
 import { tabelaAusente, type GestaoContexto } from "@/lib/gestao/contexto";
+import { JANELA_CONFERENCIA_DIAS, statusPendente, type SituacaoNota } from "@/lib/gestao/estoque-entrada";
+import { hojeISO, somaDias } from "@/lib/gestao/format";
+import { carregarNotasComSituacao } from "../estoque/entrada/dados";
 
 type Db = GestaoContexto["supabase"];
 
@@ -41,21 +44,6 @@ export function statusDaNota(origem: "canonica" | "legado", status: string | nul
   return mapa[status ?? ""] ?? { rotulo: status ?? "—", tom: "neutro" as TomSelo, aConferir: false };
 }
 
-const dia = (v: string | null | undefined) => (v ? v.slice(0, 10) : null);
-const numOuNull = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
-
-type LinhaCanonica = {
-  id: string; number: string | null; series: string | null; access_key: string | null;
-  issuer_name: string | null; issuer_cnpj: string | null; issued_at: string | null;
-  recipient_name: string | null; direction: string | null;
-  gross_value: number | string | null; status: string | null; funrural_value: number | string | null;
-};
-type LinhaLegado = {
-  id: string; numero_nota: string | null; serie: string | null; chave_acesso?: string | null;
-  emitente_nome: string | null; emitente_cnpj: string | null; data_emissao: string | null;
-  valor_total: number | string | null; status: string | null; created_at: string | null;
-};
-
 export type ListaNotas = {
   notas: NotaUnificada[];
   /** Uma das tabelas falhou por motivo que não é "ausente" — a lista pode estar incompleta. */
@@ -64,66 +52,45 @@ export type ListaNotas = {
   ausente: boolean;
 };
 
+/**
+ * Rótulo da nota pelo critério único de conferência (notaAConferir) — o mesmo
+ * que conta "notas a conferir" no Início, no Fechamento e no Estoque. Compra
+ * com todos os itens no estoque está conferida, mesmo com o status gravado
+ * ainda "pendente" (entradas anteriores a 08/12/2026 não mudavam o status).
+ */
+export function situacaoDaNota(n: SituacaoNota & { aConferir: boolean }): { rotulo: string; tom: TomSelo; aConferir: boolean } {
+  const base = statusDaNota(n.origem, n.status);
+  if (n.aConferir) return { rotulo: base.aConferir ? base.rotulo : "A conferir", tom: base.aConferir ? base.tom : "alerta", aConferir: true };
+  if (n.compra && n.itens > 0 && n.pendentes === 0 && statusPendente(n.origem, n.status)) {
+    return { rotulo: "Conferida", tom: "verde", aConferir: false };
+  }
+  return { ...base, aConferir: false };
+}
+
 /** Notas do cliente em fiscal_invoices e fiscal_notes, sem duplicar (id compartilhado ou chave de acesso). */
 export async function listarNotas(supabase: Db, clientId: string, limite = 300): Promise<ListaNotas> {
-  const canon = await supabase
-    .from("fiscal_invoices")
-    .select("id, number, series, access_key, issuer_name, issuer_cnpj, recipient_name, direction, issued_at, gross_value, status, funrural_value")
-    .eq("client_id", clientId)
-    .order("issued_at", { ascending: false, nullsFirst: false })
-    .limit(limite);
+  const janela = somaDias(hojeISO(), -JANELA_CONFERENCIA_DIAS);
+  const r = await carregarNotasComSituacao(supabase, clientId, { desde: null, janela, limite });
 
-  const colunasLegado = "id, numero_nota, serie, emitente_nome, emitente_cnpj, data_emissao, valor_total, status, created_at";
-  let leg = await supabase
-    .from("fiscal_notes")
-    .select(`${colunasLegado}, chave_acesso`)
-    .eq("client_id", clientId)
-    .order("data_emissao", { ascending: false, nullsFirst: false })
-    .limit(limite);
-  if (leg.error && !tabelaAusente(leg.error) && /chave_acesso/.test(leg.error.message)) {
-    leg = await supabase
-      .from("fiscal_notes")
-      .select(colunasLegado)
-      .eq("client_id", clientId)
-      .order("data_emissao", { ascending: false, nullsFirst: false })
-      .limit(limite) as unknown as typeof leg;
-  }
-
-  const canonAusente = tabelaAusente(canon.error);
-  const legAusente = tabelaAusente(leg.error);
-  const parcial = (!!canon.error && !canonAusente) || (!!leg.error && !legAusente);
-  if (parcial) console.error("[gestao/notas] leitura parcial:", canon.error?.message, leg.error?.message);
-
-  const doCanon = (canon.error ? [] : ((canon.data ?? []) as unknown as LinhaCanonica[])).map<NotaUnificada>((r) => {
-    const s = statusDaNota("canonica", r.status);
-    // Na venda (saída) a contraparte que importa é o comprador; vendas antigas
-    // registradas sem NF-e (backfill de sales) não têm número de nota real.
-    const venda = r.direction === "saida";
-    const backfill = /^VENDA-BACKFILL/i.test(r.number ?? "");
+  const notas = r.notas.map<NotaUnificada>((n) => {
+    const s = situacaoDaNota(n);
+    // Na venda a contraparte que importa é o comprador; vendas antigas registradas
+    // sem NF-e (backfill de sales) não têm número de nota real.
+    const venda = !n.compra;
+    const backfill = /^VENDA-BACKFILL/i.test(n.numero ?? "");
     return {
-      id: r.id, origem: "canonica", numero: backfill ? null : r.number, serie: backfill ? null : r.series, chave: r.access_key,
-      emitente: venda ? (r.recipient_name || (backfill ? "Venda de gado (registro manual)" : r.issuer_name)) : r.issuer_name,
-      emitenteCnpj: venda ? null : r.issuer_cnpj, data: dia(r.issued_at), valor: numOuNull(r.gross_value),
-      statusRotulo: s.rotulo, statusTom: s.tom, aConferir: s.aConferir, funrural: numOuNull(r.funrural_value),
+      id: n.id, origem: n.origem, numero: backfill ? null : n.numero, serie: backfill ? null : n.serie, chave: n.chave,
+      emitente: venda && n.origem === "canonica" ? (n.destinatario || (backfill ? "Venda de gado (registro manual)" : n.emitente)) : n.emitente,
+      emitenteCnpj: venda && n.origem === "canonica" ? null : n.emitenteDoc, data: n.data, valor: n.valor,
+      statusRotulo: s.rotulo, statusTom: s.tom, aConferir: s.aConferir, funrural: n.funrural,
     };
   });
 
-  const ids = new Set(doCanon.map((n) => n.id));
-  const chaves = new Set(doCanon.map((n) => n.chave).filter((c): c is string => !!c));
-
-  const doLegado = (leg.error ? [] : ((leg.data ?? []) as unknown as LinhaLegado[]))
-    .filter((r) => !ids.has(r.id) && !(r.chave_acesso && chaves.has(r.chave_acesso)))
-    .map<NotaUnificada>((r) => {
-      const s = statusDaNota("legado", r.status);
-      return {
-        id: r.id, origem: "legado", numero: r.numero_nota, serie: r.serie, chave: r.chave_acesso ?? null,
-        emitente: r.emitente_nome, emitenteCnpj: r.emitente_cnpj, data: dia(r.data_emissao) ?? dia(r.created_at),
-        valor: numOuNull(r.valor_total), statusRotulo: s.rotulo, statusTom: s.tom, aConferir: s.aConferir, funrural: null,
-      };
-    });
-
-  const notas = [...doCanon, ...doLegado].filter((n) => n.valor != null || n.data != null).sort((a, b) => ((b.data ?? "") > (a.data ?? "") ? 1 : (b.data ?? "") < (a.data ?? "") ? -1 : 0));
-  return { notas, parcial, ausente: canonAusente && legAusente };
+  return {
+    notas: notas.filter((n) => n.valor != null || n.data != null),
+    parcial: r.parcial,
+    ausente: r.ausente,
+  };
 }
 
 /** Títulos gerados por nota (chave = id da nota). `null` quando a tabela de títulos ainda não existe. */

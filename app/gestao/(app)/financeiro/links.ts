@@ -18,6 +18,7 @@ export type FiltroLista = {
   categoria?: string;
   grupo?: string;
   natureza?: string;
+  /** uuid ou "sem" (sem centro de custo). */
   centro?: string;
   atividade?: string;
   /** Chave de contraparte (doc:…, id:…, nome:…, sem). */

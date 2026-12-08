@@ -483,6 +483,27 @@ export function totaisDeMovimentos(movs: Array<{ quantidade: number; destinoTipo
   return { entradas: arred6(entradas), saidas: arred6(saidas) };
 }
 
+/**
+ * Litros que mudaram o saldo do tanque por fora de nota e de abastecimento
+ * (com sinal): ajuste da conferência com a régua, sobra ou saldo inicial sem
+ * nota, saída manual. Entrada de nota (reference_table da nota) e saída de
+ * abastecimento (reference_table 'abastecimentos') ficam de fora: Máquinas já
+ * conta as duas como "comprado" e "abastecido".
+ */
+export function ajustesDoTanque(movs: Array<{
+  quantidade: number; destinoTipo?: string | null; movementType?: string | null; referenciaTabela?: string | null;
+}>): number {
+  let total = 0;
+  for (const m of movs) {
+    if (!finito(m.quantidade)) continue;
+    const sinal = sinalDoMovimento(m);
+    if (sinal > 0 && (m.referenciaTabela === "fiscal_invoices" || m.referenciaTabela === "fiscal_notes")) continue;
+    if (sinal < 0 && m.referenciaTabela === "abastecimentos") continue;
+    total += sinal * m.quantidade;
+  }
+  return arred6(total);
+}
+
 // ── Diesel do tanque (abastecimento → saída) ────────────────────────────────
 
 export type ProdutoDiesel = {

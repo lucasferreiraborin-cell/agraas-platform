@@ -4,9 +4,11 @@ import type { LucideIcon } from "lucide-react";
 import { contextoGestao, tabelaAusente } from "@/lib/gestao/contexto";
 import { brl, hojeISO, limitesDoMes, num, somaDias } from "@/lib/gestao/format";
 import {
-  alertaDiesel, classificarVencimentos, resumoCaixa, saudacao, toNum, valorDiesel,
+  alertaDiesel, arred, classificarVencimentos, resumoCaixa, saudacao, toNum, valorDiesel,
   type AbastecimentoRow, type TituloRow,
 } from "@/lib/gestao/resultado";
+import { anexarCustoDoTanque } from "@/lib/gestao/custo-leitura";
+import { contarNotasAConferir } from "./estoque/entrada/dados";
 import { Kpi, Selo } from "./ui";
 import { carregarContasBancarias, carregarTitulosFin } from "./financeiro/dados-painel";
 import {
@@ -39,7 +41,7 @@ export default async function Inicio() {
   const mes = limitesDoMes(hoje);
   const desdeDiesel = [mes.inicio, somaDias(hoje, -34)].sort()[0];
 
-  const [abertosQ, pagosQ, semCentroQ, abastQ, abastSemCentroQ, notasQ, notasLegQ, rContas, centrosQ] = await Promise.all([
+  const [abertosQ, pagosQ, semCentroQ, abastQ, abastSemCentroQ, notasAConferir, rContas, centrosQ] = await Promise.all([
     supabase.from("titulos_financeiros").select(COLUNAS_TITULO)
       .eq("client_id", clientId).eq("status", "aberto").lte("vencimento", somaDias(hoje, 7)).limit(1000),
     supabase.from("titulos_financeiros").select(COLUNAS_TITULO)
@@ -48,14 +50,12 @@ export default async function Inicio() {
     supabase.from("titulos_financeiros").select("id", { count: "exact", head: true })
       .eq("client_id", clientId).in("status", ["aberto", "pago"]).is("centro_custo_id", null)
       .gte("vencimento", mes.inicio).lte("vencimento", mes.fim),
-    supabase.from("abastecimentos").select("data, litros, preco_litro, centro_custo_id")
+    supabase.from("abastecimentos").select("id, data, litros, preco_litro, centro_custo_id")
       .eq("client_id", clientId).gte("data", desdeDiesel).lte("data", hoje).limit(3000),
     supabase.from("abastecimentos").select("id", { count: "exact", head: true })
       .eq("client_id", clientId).is("centro_custo_id", null).gte("data", mes.inicio).lte("data", mes.fim),
-    supabase.from("fiscal_invoices").select("id", { count: "exact", head: true })
-      .eq("client_id", clientId).eq("status", "pending_review"),
-    supabase.from("fiscal_notes").select("id", { count: "exact", head: true })
-      .eq("client_id", clientId).eq("status", "pendente"),
+    // Notas a conferir: o mesmo critério e o mesmo número do Estoque e do Fechamento (notaAConferir).
+    contarNotasAConferir(supabase, clientId, hoje),
     carregarContasBancarias(supabase, clientId),
     supabase.from("centros_custo").select("id", { count: "exact", head: true }).eq("client_id", clientId),
   ]);
@@ -89,12 +89,16 @@ export default async function Inicio() {
 
   const abertos = (abertosQ.error ? [] : abertosQ.data ?? []) as unknown as TituloRow[];
   const pagos = (pagosQ.error ? [] : pagosQ.data ?? []) as unknown as TituloRow[];
-  const abast = (abastQ.error ? [] : abastQ.data ?? []) as unknown as AbastecimentoRow[];
+  // Diesel do mês pela regra única (custo da saída do tanque; sem saída, litros × preço) — o mesmo do
+  // Fechamento, das Atividades, do Resultado e de Máquinas.
+  const abast = await anexarCustoDoTanque(
+    supabase, clientId, (abastQ.error ? [] : abastQ.data ?? []) as unknown as Array<AbastecimentoRow & { id: string }>,
+  );
 
   const venc = classificarVencimentos(abertos, hoje);
   const caixa = resumoCaixa(pagos, mes);
   const doMes = abast.filter((a) => a.data >= mes.inicio);
-  const dieselReais = doMes.reduce((s, a) => s + valorDiesel(a), 0);
+  const dieselReais = arred(doMes.reduce((s, a) => s + valorDiesel(a), 0));
   const dieselLitros = doMes.reduce((s, a) => s + toNum(a.litros), 0);
   const diesel = alertaDiesel(abast, hoje);
 
@@ -106,7 +110,7 @@ export default async function Inicio() {
   const pagarSemana = venc.pagar.aVencer.total;
   const pagarVencido = venc.pagar.vencidos.total;
 
-  const notas = (notasQ.error ? 0 : notasQ.count ?? 0) + (notasLegQ.error ? 0 : notasLegQ.count ?? 0);
+  const notas = notasAConferir.total;
   const titulosSemCentro = semCentroQ.error ? 0 : semCentroQ.count ?? 0;
   const abastSemCentro = abastSemCentroQ.error ? 0 : abastSemCentroQ.count ?? 0;
 
@@ -120,7 +124,7 @@ export default async function Inicio() {
   grupo(venc.receber.vencidos, "rv", "alerta", "Cobrar", "/gestao/financeiro?tipo=receber&visao=vencidos", (q) => `${q} ${q === "1" ? "conta a receber atrasada" : "contas a receber atrasadas"}`);
   grupo(venc.receber.aVencer, "ra", "neutro", "Ver contas", "/gestao/financeiro?tipo=receber&visao=todas", (q) => `${q} ${q === "1" ? "conta a receber vence" : "contas a receber vencem"} em 7 dias`);
   if (notas > 0) {
-    itens.push({ id: "nf", tom: "alerta", texto: `${plural(notas, "nota a conferir", "notas a conferir")}`, detalhe: "Confira antes de lançar", href: "/gestao/notas", acao: "Conferir" });
+    itens.push({ id: "nf", tom: "alerta", texto: `${plural(notas, "nota a conferir", "notas a conferir")}`, detalhe: notasAConferir.href === "/gestao/estoque/entrada" ? "Confira os itens e dê entrada no estoque" : "Confira antes de lançar", href: notasAConferir.href, acao: "Conferir" });
   }
   if (diesel.acima) {
     itens.push({
@@ -179,8 +183,11 @@ export default async function Inicio() {
         <p className="mt-4 max-w-xl text-[.95rem] leading-snug text-white/90">{frase}</p>
         {!financeiroAusente && pontosCaixa.length >= 2 && (
           <div className="mt-5">
+            {/* O gráfico vai mais longe que o número grande: 8 semanas × 30 dias. Dito no rótulo. */}
             <p className="mb-1 text-[.72rem] text-white/70">
-              {saldoHoje != null ? "Saldo nas próximas 8 semanas" : "Entradas menos saídas, acumulado nas próximas 8 semanas"}
+              {saldoHoje != null ? "Saldo semana a semana" : "Entradas menos saídas, acumulado semana a semana"}
+              {" "}· próximas 8 semanas, até {ddmm(semanas[semanas.length - 1].fim)}
+              {p30 ? ` · o número acima vai só até ${ddmm(p30.fim)} (30 dias)` : ""}
             </p>
             <MiniCaixa
               pontos={pontosCaixa}

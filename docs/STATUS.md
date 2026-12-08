@@ -3,11 +3,38 @@
 > **Página viva.** Responde "onde estamos?" sem você precisar perguntar.
 > Atualizada ao fim de cada bloco de trabalho, antes do commit.
 >
-> **Última atualização:** 03/12/2026 · deploy sem X vermelho (esteira duplicada do GitHub removida — falhava em todo push desde 18/05) · senha da demo trocada a pedido do Lucas · em andamento: Financeiro 2.0 (agente), GEO e site · fila: fazenda simulada → site + marca única → análise dos prints → mapa da fazenda
+> **Última atualização:** 08/12/2026 · números da demo iguais em todas as telas do Gestão (custo, margem e diesel de dezembro conferidos tela a tela) · em andamento: conferência visual em produção e acerto da história da demo pela tela (adubo do milho, insumos da batata) · fila: ok para o Felippe → onboarding da FSJBE no Gestão (bloqueado pela cópia de segurança, D-19)
 
 
 
 ---
+
+## 08/12/2026 — números da demo iguais em todas as telas
+
+- **Achado da simulação:** o mesmo mês dava custos diferentes conforme a tela (R$ 236 mil × R$ 242 mil)
+  e o diesel aparecia com três valores. Causa: cada tela contava compra, estoque e diesel do seu jeito.
+- **Regra única agora** (Início, Atividades, Fechamento, Resultado, Máquinas e pacote do contador leem
+  pelo mesmo módulo):
+  - compra que entrou no estoque não é custo na compra — vira custo quando o item sai; a parte da
+    nota em aplicação direta continua custo na compra;
+  - diesel de cada abastecimento = custo da saída do tanque (sem tanque, litros × preço), arredondado uma vez;
+  - "nota a conferir" tem um critério só em todas as telas;
+  - compras de diesel leem as notas antigas e as novas sem contar duas vezes;
+  - leituras com mais de 1.000 linhas agora vêm inteiras (antes cortavam em silêncio).
+- **Dezembro na demo, conferido tela a tela:** custo R$ 212.044,54 · receita R$ 268.500,00 · margem
+  R$ 56.455,46 · diesel R$ 4.213,78 (676 L). Máquinas: 10.800 L comprados e 3.655 L de saldo, igual
+  ao tanque. Uma nota a conferir (NF 12345, mantida de propósito para a demo).
+- **Pacote do contador:** novembro passou a listar R$ 198.200 em compras (antes R$ 59.810) e dezembro
+  R$ 4.760,60 (antes R$ 0) — ele lia só uma das duas tabelas de notas.
+- **Novos na tela:** botão "Classificar" numa conta sem categoria ou centro; a nota mostra a natureza
+  ("Compra (entrada)") e o ICMS monofásico do diesel; o Fechamento leva direto às contas sem centro.
+- **Efeito na história da demo (acerto pela tela, em andamento):** os insumos da batata entraram no
+  estoque sem saída, então a batata ficou sem custo de insumo em nov/dez; o adubo do milho estava no
+  centro da soja; R$ 108.420 do milho de jan–fev/2027 aparecem como dinheiro parado no estoque.
+- **Em aberto (técnico, sem efeito na demo):** confirmar a entrada no estoque marca como validada só a
+  nota da tabela antiga; o detalhe de nota estocada em parte mostra o valor cheio (com nota de rodapé);
+  a exportação "Seus dados" e Operações ainda usam litros × preço.
+- Testes: 926 passando (38 novos de coerência) · tipos sem erro · versão de produção compila.
 
 ## 04/12/2026 — gráficos novos no Gestão
 

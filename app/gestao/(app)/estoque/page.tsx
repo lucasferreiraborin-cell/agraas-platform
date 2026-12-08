@@ -86,6 +86,8 @@ export default async function EstoquePage() {
   ]);
 
   const pendentesNotas = notas.ausente ? undefined : notas.notas.filter((n) => n.pendentes > 0).length;
+  // Mesmo critério e mesmo número do Início e do Fechamento (notaAConferir).
+  const notasAConferir = notas.ausente ? undefined : notas.aConferir;
   const cabecalho = (
     <>
       <Titulo
@@ -175,7 +177,7 @@ export default async function EstoquePage() {
           <Kpi rotulo="Dinheiro parado no estoque" valor={brl(valorTotal)} detalhe={parcial ? "Parcial: há lote sem custo" : `${totais.size} ${totais.size === 1 ? "produto" : "produtos"}`} />
           <Kpi rotulo="Abaixo do mínimo" valor={String(abaixo.length)} tom={abaixo.length > 0 ? "perigo" : "neutro"} detalhe={abaixo.length > 0 ? "Hora de comprar" : "Nada faltando"} />
           <Kpi rotulo="Acima do máximo" valor={String(acima.length)} tom={acima.length > 0 ? "alerta" : "neutro"} detalhe={acima.length > 0 ? "Dinheiro empatado" : undefined} />
-          <Kpi rotulo="Notas a conferir" valor={pendentesNotas === undefined ? "—" : String(pendentesNotas)} tom={pendentesNotas ? "alerta" : "neutro"} href="/gestao/estoque/entrada" detalhe="Últimos 90 dias" />
+          <Kpi rotulo="Notas a conferir" valor={notasAConferir === undefined ? "—" : String(notasAConferir)} tom={notasAConferir ? "alerta" : "neutro"} href="/gestao/estoque/entrada" detalhe="Últimos 90 dias" />
         </div>
 
         {negativos.length > 0 && (

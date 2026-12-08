@@ -298,7 +298,7 @@ describe("montarPacoteXlsx", () => {
     expect(rica(soja[2]).v).toBe(1912.34);
     expect(rica(linhaResumo(resumo, "Engorda")[3]).v).toBe(5000);
     expect(rica(linhaResumo(resumo, "Sem centro de custo")[2]).v).toBe(tela.semCentro.custo);
-    const total = linhaResumo(resumo, "Total", "Resultado por centro — contas pelo vencimento no mês, diesel pelo abastecimento");
+    const total = linhaResumo(resumo, "Total", "Resultado por centro — contas pelo vencimento no mês, estoque e diesel pelo uso");
     expect([rica(total[2]).v, rica(total[3]).v, rica(total[4]).v]).toEqual([tela.total.custo, tela.total.receita, tela.total.margem]);
     expect(rica(total[2]).f).toMatch(/^SUM\(C\d+:C\d+\)$/);
   });

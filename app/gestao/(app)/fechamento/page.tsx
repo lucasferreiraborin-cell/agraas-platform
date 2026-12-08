@@ -4,9 +4,12 @@ import { contextoGestao, tabelaAusente } from "@/lib/gestao/contexto";
 import { atividade } from "@/lib/gestao/atividades";
 import { brl, hojeISO, limitesDoMes, mesPorExtenso, num, somaDias } from "@/lib/gestao/format";
 import {
-  mesDaQuery, resultadoPorCentro, resumoCaixa, toNum, valorDiesel,
+  arred, mesDaQuery, resultadoPorCentro, resumoCaixa, toNum, valorDiesel,
   type AbastecimentoRow, type CentroRow, type TituloRow,
 } from "@/lib/gestao/resultado";
+import { carregarExtrasDoResultado } from "@/lib/gestao/custo-leitura";
+import { contarNotasAConferir } from "../estoque/entrada/dados";
+import { hrefLista } from "../financeiro/links";
 import { Cartao, EmAtivacao, Kpi, Selo, Tabela, Titulo, btnPrimario, btnSecundario, td, th } from "../ui";
 import SeletorMes from "./SeletorMes";
 
@@ -33,9 +36,9 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
   // Vencido no fechamento: venceu antes de hoje e dentro (ou antes) do mês.
   const venceAte = [periodo.fim, somaDias(hoje, -1)].sort()[0];
 
-  const [titulosQ, vencidosQ, semCentroQ, abastQ, centrosQ, notasQ, notasLegQ] = await Promise.all([
+  const [titulosQ, vencidosQ, semCentroQ, abastQ, centrosQ, notasAConferir] = await Promise.all([
     supabase.from("titulos_financeiros")
-      .select("tipo, valor, status, vencimento, data_baixa, valor_baixa, centro_custo_id, natureza")
+      .select("tipo, valor, status, vencimento, data_baixa, valor_baixa, centro_custo_id, natureza, fiscal_invoice_id, fiscal_note_id")
       // aberto/pago (e não "≠ cancelado"): previsão (183) não entra no fechamento.
       .eq("client_id", clientId).in("status", ["aberto", "pago"])
       .or(`and(vencimento.gte.${periodo.inicio},vencimento.lte.${periodo.fim}),and(data_baixa.gte.${periodo.inicio},data_baixa.lte.${periodo.fim})`)
@@ -45,14 +48,12 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
     supabase.from("titulos_financeiros").select("id", { count: "exact", head: true })
       .eq("client_id", clientId).in("status", ["aberto", "pago"]).is("centro_custo_id", null)
       .gte("vencimento", periodo.inicio).lte("vencimento", periodo.fim),
-    supabase.from("abastecimentos").select("data, litros, preco_litro, centro_custo_id")
+    supabase.from("abastecimentos").select("id, data, litros, preco_litro, centro_custo_id")
       .eq("client_id", clientId).gte("data", periodo.inicio).lte("data", periodo.fim).limit(5000),
     supabase.from("centros_custo").select("id, nome, tipo, atividade, cultura, safra, area_ha, cabecas")
       .eq("client_id", clientId).eq("ativo", true).order("nome"),
-    supabase.from("fiscal_invoices").select("id", { count: "exact", head: true })
-      .eq("client_id", clientId).eq("status", "pending_review"),
-    supabase.from("fiscal_notes").select("id", { count: "exact", head: true })
-      .eq("client_id", clientId).eq("status", "pendente"),
+    // Mesmo critério e mesmo número do Início e do Estoque (notaAConferir).
+    contarNotasAConferir(supabase, clientId, hoje),
   ]);
 
   if (tabelaAusente(titulosQ.error) && tabelaAusente(abastQ.error)) {
@@ -65,20 +66,30 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
   }
 
   const titulos = (titulosQ.error ? [] : titulosQ.data ?? []) as unknown as TituloRow[];
-  const abast = (abastQ.error ? [] : abastQ.data ?? []) as unknown as AbastecimentoRow[];
   const centros = (centrosQ.error ? [] : centrosQ.data ?? []) as unknown as CentroRow[];
   const cont = (q: { error: unknown; count: number | null }) => (q.error ? 0 : q.count ?? 0);
 
+  // Mesma regra do Resultado e das Atividades: consumo do estoque, diesel pelo custo do tanque,
+  // e a parte da nota que entrou no estoque fora do custo da compra.
+  const extras = await carregarExtrasDoResultado(
+    supabase, clientId, periodo, titulos,
+    (abastQ.error ? [] : abastQ.data ?? []) as unknown as Array<AbastecimentoRow & { id: string }>,
+  );
+  const abast = extras.abastecimentos;
   const caixa = resumoCaixa(titulos, periodo);
-  const r = resultadoPorCentro(centros, titulos, abast, periodo);
+  const r = resultadoPorCentro(centros, titulos, abast, periodo, { consumos: extras.consumos, partesNotas: extras.partesNotas });
   const litros = abast.reduce((s, a) => s + toNum(a.litros), 0);
-  const dieselReais = abast.reduce((s, a) => s + valorDiesel(a), 0);
+  const dieselReais = arred(abast.reduce((s, a) => s + valorDiesel(a), 0));
 
   const pendencias: Pendencia[] = [
     { id: "venc", texto: "Contas vencidas sem baixa", qtd: cont(vencidosQ), href: "/gestao/financeiro?tipo=pagar&visao=vencidos", acao: "Dar baixa" },
-    { id: "tsc", texto: "Contas sem centro de custo", qtd: cont(semCentroQ), href: "/gestao/financeiro?visao=todas", acao: "Classificar" },
+    // Abre só as contas do mês sem centro, cada uma com o "Classificar" (categoria + centro).
+    {
+      id: "tsc", texto: "Contas sem centro de custo", qtd: cont(semCentroQ), acao: "Classificar",
+      href: hrefLista({ status: "real", base: "venc", de: periodo.inicio, ate: periodo.fim, centro: "sem", titulo: `Contas sem centro de custo · ${mesPorExtenso(mes)}` }),
+    },
     { id: "asc", texto: "Abastecimentos sem centro de custo", qtd: abast.filter((a) => !a.centro_custo_id).length, href: "/gestao/maquinas", acao: "Classificar" },
-    { id: "nf", texto: "Notas a conferir", qtd: cont(notasQ) + cont(notasLegQ), href: "/gestao/notas", acao: "Conferir" },
+    { id: "nf", texto: "Notas a conferir", qtd: notasAConferir.total, href: notasAConferir.href, acao: "Conferir" },
   ];
   const total = pendencias.reduce((s, p) => s + p.qtd, 0);
 
@@ -184,7 +195,8 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
           </Tabela>
         )}
         <p className="mt-3 text-[.75rem] text-[var(--text-muted)]">
-          Por vencimento no mês, com diesel abastecido incluído no custo.
+          Contas pelo vencimento no mês, mais o que saiu do estoque e o diesel abastecido (pelo custo do tanque). Compra que entrou
+          no estoque vira custo na saída, não na compra. É a mesma conta das Atividades e do Resultado.
         </p>
       </Cartao>
 

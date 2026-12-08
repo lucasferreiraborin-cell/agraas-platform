@@ -39,7 +39,8 @@ export async function VisaoLancamentos({ ctx, hoje, sp, contas }: {
   const categoria = sp.categoria === "sem" || (sp.categoria && UUID.test(sp.categoria)) ? sp.categoria : undefined;
   const grupo = limpo(sp.grupo, 60) || undefined;
   const natureza = sp.natureza && (NATUREZAS as string[]).includes(sp.natureza) ? (sp.natureza as Natureza) : undefined;
-  const centro = sp.centro && UUID.test(sp.centro) ? sp.centro : undefined;
+  // "sem" = contas sem centro de custo (pendência do Fechamento, com o "Classificar" em cada linha).
+  const centro = sp.centro === "sem" || (sp.centro && UUID.test(sp.centro)) ? sp.centro : undefined;
   const atividade = limpo(sp.atividade, 40) || undefined;
   const cp = limpo(sp.cp, 200) || undefined;
   const conta = sp.conta && UUID.test(sp.conta) ? sp.conta : undefined;
@@ -47,13 +48,14 @@ export async function VisaoLancamentos({ ctx, hoje, sp, contas }: {
 
   const [rCats, centros, eventos] = await Promise.all([
     carregarCategorias(supabase, clientId),
-    centro || atividade ? carregarCentrosFin(supabase, clientId) : Promise.resolve([]),
+    carregarCentrosFin(supabase, clientId),
     carregarEventosDeBaixa(supabase, clientId),
   ]);
   const nomeCategoria = new Map(rCats.categorias.map((c) => [c.id, c.nome]));
   const idsDoGrupo = grupo ? rCats.categorias.filter((c) => c.grupo === grupo).map((c) => c.id) : undefined;
   const categorias: FiltroLancamentos["categorias"] = categoria === "sem" ? "sem" : categoria ? [categoria] : idsDoGrupo;
-  const centrosFiltro = centro ? [centro] : atividade ? centros.filter((c) => c.atividade === atividade).map((c) => c.id) : undefined;
+  const centrosFiltro: FiltroLancamentos["centros"] = centro === "sem" ? "sem" : centro ? [centro] : atividade ? centros.filter((c) => c.atividade === atividade).map((c) => c.id) : undefined;
+  const centrosAtivos = centros.filter((c) => c.ativo);
 
   const r = await carregarLancamentos(supabase, clientId, {
     tipo, status, base, de, ate, categorias, natureza, centros: centrosFiltro, conta, limite: cp ? 2000 : 500,
@@ -88,7 +90,7 @@ export async function VisaoLancamentos({ ctx, hoje, sp, contas }: {
     categoria === "sem" ? "sem categoria" : categoria ? nomeCategoria.get(categoria) ?? "categoria" : null,
     grupo ? `grupo ${grupo}` : null,
     natureza ? NATUREZA_ROTULO[natureza].split(" (")[0].toLowerCase() : null,
-    centro ? `centro ${centros.find((c) => c.id === centro)?.nome ?? ""}`.trim() : null,
+    centro === "sem" ? "sem centro de custo" : centro ? `centro ${centros.find((c) => c.id === centro)?.nome ?? ""}`.trim() : null,
     atividade ? `atividade ${atividade}` : null,
     conta ? `conta ${opcoes.find((c) => c.id === conta)?.nome ?? ""}`.trim() : null,
   ].filter(Boolean).join(" · ");
@@ -118,6 +120,8 @@ export async function VisaoLancamentos({ ctx, hoje, sp, contas }: {
                 key={t.id} t={t} hoje={hoje} voltar={aqui} gerencial={r.gerencial} contas={opcoes}
                 categoria={t.categoria_id ? nomeCategoria.get(t.categoria_id) ?? null : null}
                 responsavel={responsavelDoTitulo(t, eventos, userId)}
+                categorias={rCats.ausente ? undefined : rCats.categorias}
+                centros={centrosAtivos}
               />
             ))}
           </ul>

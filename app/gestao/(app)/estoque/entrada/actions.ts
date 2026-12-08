@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { contextoGestao, tabelaAusente, type GestaoContexto } from "@/lib/gestao/contexto";
 import { normalizarDoc, normalizarNcm, normalizarTexto } from "@/lib/gestao/de-para";
-import { fatorImplicito } from "@/lib/gestao/estoque-entrada";
+import { fatorImplicito, statusConferida } from "@/lib/gestao/estoque-entrada";
 import { lerQuantidade } from "@/lib/gestao/estoque";
 
 /**
@@ -126,6 +126,36 @@ async function lembrarVinculo(ctx: GestaoContexto, produtoId: string, item: Item
   }
 }
 
+/**
+ * Todos os itens da nota entraram no estoque (ou foram aplicação direta): a
+ * nota sai de "A conferir". Na tabela anterior (fiscal_notes, onde a produção
+ * grava o XML), o status vira 'validada' — único valor de "conferida" que a
+ * CHECK aceita (pendente/validada/erro). Na principal (fiscal_invoices) o
+ * status NÃO muda: 'reviewed' é a revisão fiscal do contador (fila do portal
+ * do contador e aprovação na controladoria). Lá, a situação "conferida" do
+ * Gestão vem do critério notaAConferir (compra com todos os itens no estoque).
+ * Melhor esforço: falhar aqui não desfaz a entrada, e o critério já conta certo.
+ */
+async function marcarNotaConferida(ctx: GestaoContexto, origem: "canonica" | "legado", notaId: string): Promise<void> {
+  if (origem !== "legado") return;
+  try {
+    const { data: itens, error: eItens } = await ctx.supabase.from("fiscal_note_items").select("id")
+      .eq("note_id", notaId).eq("client_id", ctx.clientId);
+    const ids = ((itens ?? []) as Array<{ id: string }>).map((i) => String(i.id));
+    if (eItens || ids.length === 0) return;
+    const { data: lotes, error: eLotes } = await ctx.supabase.from("stock_batches").select("nota_item_id")
+      .eq("client_id", ctx.clientId).in("nota_item_id", ids);
+    if (eLotes) return;
+    const comLote = new Set(((lotes ?? []) as Array<{ nota_item_id: string | null }>).map((l) => String(l.nota_item_id)));
+    if (!ids.every((id) => comLote.has(id))) return;
+    const { error } = await ctx.supabase.from("fiscal_notes").update({ status: statusConferida("legado") })
+      .eq("id", notaId).eq("client_id", ctx.clientId).eq("status", "pendente");
+    if (error) console.error("[gestao/estoque/entrada] marcar nota conferida:", error.code, error.message);
+  } catch (e) {
+    console.error("[gestao/estoque/entrada] marcar nota conferida:", e instanceof Error ? e.message : String(e));
+  }
+}
+
 export async function confirmarEntrada(prev: EstadoEntrada, fd: FormData): Promise<EstadoEntrada> {
   const versao = prev.versao + 1;
   const falha = (erro: string): EstadoEntrada => ({ erro, versao });
@@ -196,8 +226,13 @@ export async function confirmarEntrada(prev: EstadoEntrada, fd: FormData): Promi
     }
   }
 
+  await marcarNotaConferida(ctx, origem, notaId);
+
   revalidatePath("/gestao/estoque", "layout");
   revalidatePath("/gestao/notas/produtos");
+  revalidatePath("/gestao/notas");
+  revalidatePath("/gestao");
+  revalidatePath("/gestao/fechamento");
 
   // Volta para a nota com o resumo na URL: a lista de pendentes muda e o
   // formulário remonta do zero (o estado dele é por posição do item).

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contextoGestao, tabelaAusente } from "@/lib/gestao/contexto";
-import { custoDe, litrosPorCentro, precoMedioPonderado, resumirMaquina } from "@/lib/gestao/diesel";
+import { custoDe, litrosPorCentro, resumirMaquina } from "@/lib/gestao/diesel";
+import { custoDoAbastecimento } from "@/lib/gestao/resultado";
 import { brl, dataBR, hojeISO, limitesDoMes, num } from "@/lib/gestao/format";
 import { BotaoLink, Cartao, EmAtivacao, Kpi, Selo, Tabela, Titulo, Vazio, td, th } from "../../ui";
 import {
-  carregarAbastecimentos, carregarCentros, carregarComprasDiesel,
+  carregarAbastecimentos, carregarCentros,
   ORIGEM_NOME, TIPO_MAQUINA, UUID, type Maquina,
 } from "../dados";
 
@@ -45,22 +46,22 @@ export default async function MaquinaDetalhe({ params }: { params: Promise<{ id:
   if (!m) notFound();
   const maquina = m as unknown as Maquina;
 
-  const [ab, centros, notas] = await Promise.all([
+  const [ab, centros] = await Promise.all([
     carregarAbastecimentos(supabase, clientId, id),
     carregarCentros(supabase, clientId),
-    carregarComprasDiesel(supabase, clientId),
   ]);
   const abastecimentos = ab.abastecimentos;
-  const precoRef = precoMedioPonderado(notas.compras);
 
+  // 08/12/2026: custo pela regra única de todas as telas (custo da saída do tanque; sem saída,
+  // litros × preço), sem a estimativa pelo preço médio das notas que só existia em Máquinas.
   const resumo = resumirMaquina(abastecimentos, maquina.medidor);
   const hoje = hojeISO();
   const { inicio, fim } = limitesDoMes(hoje);
-  const custoMes = custoDe(abastecimentos.filter((a) => a.data >= inicio && a.data <= fim), precoRef);
-  const custoTotal = custoDe(abastecimentos, precoRef);
+  const custoMes = custoDe(abastecimentos.filter((a) => a.data >= inicio && a.data <= fim));
+  const custoTotal = custoDe(abastecimentos);
 
   const nomeCentro = new Map(centros.map((c) => [c.id, c.nome]));
-  const porCentro = [...litrosPorCentro(abastecimentos, precoRef)]
+  const porCentro = [...litrosPorCentro(abastecimentos)]
     .map(([cid, c]) => ({ nome: cid ? (nomeCentro.get(cid) ?? "Centro removido") : "Sem centro de custo", ...c }))
     .sort((a, b) => b.litros - a.litros);
 
@@ -88,11 +89,10 @@ export default async function MaquinaDetalhe({ params }: { params: Promise<{ id:
           <Kpi rotulo="Último abastecimento" valor={dataBR(resumo.ultimoAbastecimento)} />
         </div>
 
-        {(custoTotal.estimado || custoTotal.litrosSemPreco > 0) && (
+        {custoTotal.litrosSemPreco > 0 && (
           <p role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[.85rem] text-amber-900">
-            {custoTotal.litrosSemPreco > 0
-              ? "Parte dos litros não tem preço, porque não há nota de diesel importada. Esses litros ficam fora do custo."
-              : "Abastecimentos sem preço gravado foram avaliados pelo preço médio das notas de diesel."}
+            Parte dos litros não tem custo: o abastecimento não saiu do tanque e foi registrado sem preço (não havia nota de diesel).
+            Esses litros ficam fora do custo, como em todas as telas.
           </p>
         )}
 
@@ -188,7 +188,7 @@ export default async function MaquinaDetalhe({ params }: { params: Promise<{ id:
                   <th className={th}>Data</th>
                   <th className={`${th} text-right`}>Litros</th>
                   <th className={`${th} text-right`}>{horimetro ? "Horímetro" : "Odômetro"}</th>
-                  <th className={`${th} text-right`}>Preço/L</th>
+                  <th className={`${th} text-right`}>Custo</th>
                   <th className={th}>Centro</th>
                   <th className={th}>Operador</th>
                   <th className={th}>Origem</th>
@@ -200,7 +200,7 @@ export default async function MaquinaDetalhe({ params }: { params: Promise<{ id:
                     <td className={`${td} whitespace-nowrap`}>{dataBR(a.data)}</td>
                     <td className={`${td} text-right tabular-nums`}>{num(a.litros)}</td>
                     <td className={`${td} text-right tabular-nums`}>{a.medidor_leitura != null ? num(a.medidor_leitura) : "—"}</td>
-                    <td className={`${td} text-right tabular-nums`}>{a.preco_litro != null ? brl(a.preco_litro) : "—"}</td>
+                    <td className={`${td} text-right tabular-nums`} title={(a.custo_saida ?? 0) > 0 ? "Custo médio do tanque" : a.preco_litro != null ? `${num(a.litros)} L × ${brl(a.preco_litro)}` : "Sem preço"}>{(() => { const c = custoDoAbastecimento(a); return c != null ? brl(c) : "—"; })()}</td>
                     <td className={td}>{(a.centro_custo_id && nomeCentro.get(a.centro_custo_id)) || "—"}</td>
                     <td className={td}>{a.operador || "—"}</td>
                     <td className={td}>{a.origem === "tag" ? <Selo tom="verde">Tag</Selo> : (ORIGEM_NOME[a.origem] ?? a.origem)}</td>

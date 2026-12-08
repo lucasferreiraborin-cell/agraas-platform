@@ -1,10 +1,11 @@
 import type { GestaoContexto } from "@/lib/gestao/contexto";
 import { tabelaAusente } from "@/lib/gestao/contexto";
-import { notaEhCompra } from "@/lib/gestao/estoque-entrada";
 import {
-  itemEhDiesel, litrosDoItem,
-  type Abastecimento, type CompraDiesel, type Medidor,
+  comprasDieselDasNotas,
+  type Abastecimento, type CompraDiesel, type ItemNotaDiesel, type Medidor,
 } from "@/lib/gestao/diesel";
+import { ajustesDoTanque, produtoEhDiesel } from "@/lib/gestao/estoque";
+import { anexarCustoDoTanque } from "@/lib/gestao/custo-leitura";
 
 export type Maquina = {
   id: string;
@@ -85,63 +86,114 @@ export async function carregarAbastecimentos(supabase: Supabase, clientId: strin
     centro_custo_id: (r.centro_custo_id as string | null) ?? null,
     origem: String(r.origem ?? "manual"),
   }));
-  return { abastecimentos: linhas, error, ausente: tabelaAusente(error) };
+  // Custo de cada abastecimento pela regra única (custo da saída do tanque; sem saída, litros × preço).
+  const comCusto = error ? linhas : await anexarCustoDoTanque(supabase, clientId, linhas, { maquinaId });
+  return { abastecimentos: comCusto, error, ausente: tabelaAusente(error) };
 }
 
-type CabecalhoNota = {
-  number: string | null; issued_at: string | null; received_at: string | null; direction: string; status: string;
-  issuer_cnpj: string | null; recipient_cnpj: string | null;
-};
-type ItemNota = {
-  ncm: string | null;
-  cfop: string | null;
-  description: string | null;
-  quantity: number | string | null;
-  unit: string | null;
-  unit_price: number | string | null;
-  total_price: number | string | null;
-  fiscal_invoices: CabecalhoNota | CabecalhoNota[]
-    | null;
-};
+type Registro = Record<string, unknown>;
+const texto = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+const umaLinha = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
 
 /**
- * Compras de diesel = itens de NF-e de entrada com NCM 2710.19.21 (ou descrição
- * "diesel" quando o NCM falta). Notas rejeitadas/arquivadas ficam de fora.
- * Falha de leitura não derruba a tela: devolve `falhou` para o aviso.
+ * Compras de diesel = itens de NF-e com NCM 2710.19.21 (ou descrição "diesel"
+ * quando o NCM falta), nas DUAS tabelas fiscais: a principal (fiscal_invoices)
+ * e a anterior (fiscal_notes), onde a produção grava o XML enquanto
+ * FISCAL_WRITE_MODE está em 'legacy'. A mesma nota nas duas conta uma vez
+ * (comprasDieselDasNotas). Falha de leitura não derruba a tela: devolve
+ * `falhou` para o aviso (e o que deu para ler).
  */
 export async function carregarComprasDiesel(
   supabase: Supabase,
   clientId: string,
 ): Promise<{ compras: CompraDiesel[]; falhou: boolean }> {
-  // `direction` vem do CFOP/tpNF de QUEM EMITIU: a compra do produtor chega como
-  // "saida" do posto. Por isso a compra é decidida pelo lado do cliente
-  // (notaEhCompra), e não pelo filtro de direction.
-  const { data, error } = await supabase
-    .from("fiscal_invoice_items")
-    .select("ncm, cfop, description, quantity, unit, unit_price, total_price, fiscal_invoices!inner(number, issued_at, received_at, direction, status, client_id, issuer_cnpj, recipient_cnpj)")
-    .eq("fiscal_invoices.client_id", clientId)
-    .not("fiscal_invoices.status", "in", "(rejected,archived)")
-    .or("ncm.ilike.2710%,description.ilike.%diesel%")
+  const colunasAnterior = (comChave: boolean) =>
+    `ncm, cfop, descricao, quantidade, unidade, valor_unitario, valor_total, fiscal_notes!inner(id, numero_nota, ${comChave ? "chave_acesso, " : ""}data_emissao, created_at, status, client_id, emitente_cnpj)`;
+  const lerAnterior = (comChave: boolean) => supabase
+    .from("fiscal_note_items")
+    .select(colunasAnterior(comChave))
+    .eq("client_id", clientId)
+    .eq("fiscal_notes.client_id", clientId)
+    .or("ncm.ilike.2710%,descricao.ilike.%diesel%")
     .limit(2000);
-  if (error) return { compras: [], falhou: true };
 
-  const compras: CompraDiesel[] = [];
-  for (const it of (data ?? []) as unknown as ItemNota[]) {
-    if (!itemEhDiesel(it.ncm, it.description)) continue;
-    const cab = Array.isArray(it.fiscal_invoices) ? it.fiscal_invoices[0] : it.fiscal_invoices;
-    const compra = cab?.direction === "entrada" || notaEhCompra({
-      numero: cab?.number ?? null,
-      cfops: [it.cfop ?? null],
-      emitenteDoc: cab?.issuer_cnpj ?? null,
-      destinatarioDoc: cab?.recipient_cnpj ?? null,
+  const [principal, primeiraAnterior] = await Promise.all([
+    // `direction` vem do CFOP/tpNF de QUEM EMITIU: a compra do produtor chega como
+    // "saida" do posto. A compra é decidida pelo lado do cliente (notaEhCompra).
+    supabase
+      .from("fiscal_invoice_items")
+      .select("ncm, cfop, description, quantity, unit, unit_price, total_price, fiscal_invoices!inner(id, number, access_key, issued_at, received_at, direction, status, client_id, issuer_cnpj, recipient_cnpj)")
+      .eq("fiscal_invoices.client_id", clientId)
+      .or("ncm.ilike.2710%,description.ilike.%diesel%")
+      .limit(2000),
+    lerAnterior(true),
+  ]);
+  // Ambiente antigo sem fiscal_notes.chave_acesso: lê sem a chave (o dedupe fica pelo id).
+  const anterior = primeiraAnterior.error && /chave_acesso/.test(primeiraAnterior.error.message ?? "")
+    ? await lerAnterior(false)
+    : primeiraAnterior;
+
+  const itens: ItemNotaDiesel[] = [];
+  for (const it of (principal.error ? [] : (principal.data ?? [])) as Registro[]) {
+    const cab = umaLinha(it.fiscal_invoices as Registro | Registro[] | null);
+    if (!cab) continue;
+    itens.push({
+      notaId: String(cab.id), tabela: "principal", chave: texto(cab.access_key), numero: texto(cab.number),
+      data: (texto(cab.issued_at) ?? texto(cab.received_at))?.slice(0, 10) ?? null,
+      status: texto(cab.status), direcaoGravada: texto(cab.direction),
+      emitenteDoc: texto(cab.issuer_cnpj), destinatarioDoc: texto(cab.recipient_cnpj),
+      ncm: texto(it.ncm), cfop: texto(it.cfop), descricao: texto(it.description),
+      quantidade: it.quantity as number | string | null, unidade: texto(it.unit),
+      unitario: it.unit_price as number | string | null, total: it.total_price as number | string | null,
     });
-    if (!compra) continue;
-    const litros = litrosDoItem(it.quantity, it.unit);
-    if (litros == null) continue;
-    const dia = (cab?.issued_at ?? cab?.received_at ?? "").slice(0, 10);
-    if (!dia) continue;
-    const total = it.total_price != null ? num(it.total_price) : num(it.quantity) * num(it.unit_price);
-    compras.push({ data: dia, litros, valor: total });
   }
-  return { compras, falhou: false };
+  for (const it of (anterior.error ? [] : (anterior.data ?? [])) as unknown as Registro[]) {
+    const cab = umaLinha(it.fiscal_notes as Registro | Registro[] | null);
+    if (!cab) continue;
+    itens.push({
+      notaId: String(cab.id), tabela: "anterior", chave: texto(cab.chave_acesso), numero: texto(cab.numero_nota),
+      data: (texto(cab.data_emissao) ?? texto(cab.created_at))?.slice(0, 10) ?? null,
+      status: texto(cab.status), emitenteDoc: texto(cab.emitente_cnpj),
+      ncm: texto(it.ncm), cfop: texto(it.cfop), descricao: texto(it.descricao),
+      quantidade: it.quantidade as number | string | null, unidade: texto(it.unidade),
+      unitario: it.valor_unitario as number | string | null, total: it.valor_total as number | string | null,
+    });
+  }
+
+  const falhou = [principal.error, anterior.error].some((e) => !!e && !tabelaAusente(e));
+  if (falhou) console.error("[gestao/maquinas] notas de diesel:", principal.error?.message, anterior.error?.message);
+  return { compras: comprasDieselDasNotas(itens), falhou };
+}
+
+/**
+ * Outros movimentos de diesel nos tanques (almoxarifado de combustível), em
+ * litros com sinal: ajuste da régua, entrada sem nota, saída manual
+ * (ajustesDoTanque). Sem estoque gerencial (181) ou sem tanque, 0.
+ */
+export async function carregarAjustesDoTanque(supabase: Supabase, clientId: string): Promise<number> {
+  const [alm, prod, cat] = await Promise.all([
+    supabase.from("almoxarifados").select("id").eq("client_id", clientId).eq("tipo", "combustivel").limit(50),
+    supabase.from("products").select("id, name, ncm, categoria_gerencial_id").eq("client_id", clientId).limit(3000),
+    supabase.from("categorias_gerenciais").select("id, nome").eq("client_id", clientId).limit(500),
+  ]);
+  if (alm.error || prod.error || cat.error) return 0;
+  const tanques = ((alm.data ?? []) as Registro[]).map((a) => String(a.id));
+  if (tanques.length === 0) return 0;
+  const nomeCat = new Map(((cat.data ?? []) as Registro[]).map((c) => [String(c.id), String(c.nome ?? "")]));
+  const diesel = ((prod.data ?? []) as Registro[])
+    .filter((p) => produtoEhDiesel({
+      nome: String(p.name ?? ""), ncm: texto(p.ncm),
+      categoriaNome: p.categoria_gerencial_id ? nomeCat.get(String(p.categoria_gerencial_id)) ?? null : null,
+    }))
+    .map((p) => String(p.id));
+  if (diesel.length === 0) return 0;
+  const { data, error } = await supabase.from("stock_movements")
+    .select("quantity, movement_type, destino_tipo, reference_table")
+    .eq("client_id", clientId).in("almoxarifado_id", tanques).in("product_id", diesel)
+    .limit(20000);
+  if (error) return 0;
+  return ajustesDoTanque(((data ?? []) as Registro[]).map((m) => ({
+    quantidade: Number(m.quantity ?? 0), destinoTipo: texto(m.destino_tipo), movementType: texto(m.movement_type),
+    referenciaTabela: texto(m.reference_table),
+  })));
 }

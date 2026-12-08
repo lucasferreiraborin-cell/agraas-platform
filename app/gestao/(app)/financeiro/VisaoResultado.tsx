@@ -4,6 +4,7 @@ import { ATIVIDADES } from "@/lib/gestao/atividades";
 import { diasEntre } from "@/lib/gestao/format";
 import { inicioDoMes, periodoDoMes, rotuloMes } from "@/lib/gestao/caixa-projecao";
 import { montarDemonstrativo, periodoDosMeses, type Drill, type LinhaDemo, type Regime } from "@/lib/gestao/demonstrativo";
+import { carregarPartesDasNotas, idsDeNota } from "@/lib/gestao/custo-leitura";
 import { EmAtivacao, Vazio, btnSecundario, campo } from "../ui";
 import { carregarCategorias } from "./dados";
 import { carregarCentrosFin, carregarConsumo, carregarTitulosFin } from "./dados-painel";
@@ -63,9 +64,11 @@ export async function VisaoResultado({ ctx, hoje, sp }: {
   const idsCentros = filtro.centro ? new Set([filtro.centro]) : filtro.atividade
     ? new Set(centros.filter((c) => c.atividade === filtro.atividade).map((c) => c.id)) : null;
 
+  // Conta de nota cujo item entrou no estoque: essa parte sai do custo (vira custo no consumo).
+  const partesNotas = await carregarPartesDasNotas(supabase, clientId, idsDeNota(rTit.linhas));
   const demo = montarDemonstrativo({
     titulos: rTit.linhas, categorias: rCats.categorias, consumos: consumo.consumos, diesel: consumo.diesel,
-    meses, regime, centros: idsCentros,
+    meses, regime, centros: idsCentros, partesNotas,
   });
 
   const estado = { regime, n, ate, filtro: filtro.codigo };
@@ -241,8 +244,10 @@ export async function VisaoResultado({ ctx, hoje, sp }: {
             </p>
             <p>
               Compra para o estoque não é custo: o custo entra quando o item é usado (consumo do estoque, pelo custo médio) e o diesel
-              quando é abastecido, nos dois regimes pela data do uso. A linha de memória mostra quanto foi comprado.
+              quando é abastecido, nos dois regimes pela data do uso. Na conta de uma nota, a parte que entrou no estoque vai para a
+              linha de memória; a parte em aplicação direta (máquina ou centro) é custo na compra.
             </p>
+            <p>Ao abrir a lista de uma linha, a conta de nota aparece pelo valor cheio; a parte que foi para o estoque está na memória.</p>
             {meses.includes(hojeMes) && <p>* Mês em andamento.</p>}
             {filtro.codigo && <p>Com filtro, só entra o que tem centro de custo dentro dele; o que não tem centro fica de fora.</p>}
             {(consumo.semEstoque || consumo.semFrota) && <p>Consumo do estoque ou diesel indisponível agora: essas linhas podem estar faltando.</p>}
