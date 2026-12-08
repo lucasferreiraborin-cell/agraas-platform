@@ -122,11 +122,14 @@ export async function carregarConsumo(db: Db, clientId: string, de: string, ate:
     }
     if (papel !== "consumo") continue;
     const produto = texto(m.product_id);
+    const tipoMov = texto(m.movement_type);
     consumos.push({
       data: String(m.data_movimento ?? "").slice(0, 10),
       custo: arred(custo),
       categoriaId: produto ? categoriaDoProduto.get(produto) ?? null : null,
       centroId: texto(m.centro_custo_id),
+      // Mesma regra do filtro "Ajustes" das Movimentações (só saídas chegam aqui).
+      ajuste: texto(m.destino_tipo) === "ajuste" || tipoMov === "adjustment" || tipoMov === "loss",
     });
   }
 

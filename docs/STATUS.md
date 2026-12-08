@@ -3,7 +3,7 @@
 > **Página viva.** Responde "onde estamos?" sem você precisar perguntar.
 > Atualizada ao fim de cada bloco de trabalho, antes do commit.
 >
-> **Última atualização:** 08/12/2026 · números da demo iguais em todas as telas do Gestão (custo, margem e diesel de dezembro conferidos tela a tela) · em andamento: conferência visual em produção e acerto da história da demo pela tela (adubo do milho, insumos da batata) · fila: ok para o Felippe → onboarding da FSJBE no Gestão (bloqueado pela cópia de segurança, D-19)
+> **Última atualização:** 08/12/2026 · números da demo iguais em todas as telas do Gestão · batata da demo com as aplicações lançadas pela tela · perdas do estoque com linha própria · em andamento: conferência visual (computador e celular) · fila: ok para o Felippe → onboarding da FSJBE no Gestão (bloqueado pela cópia de segurança, D-19)
 
 
 
@@ -21,20 +21,33 @@
   - "nota a conferir" tem um critério só em todas as telas;
   - compras de diesel leem as notas antigas e as novas sem contar duas vezes;
   - leituras com mais de 1.000 linhas agora vêm inteiras (antes cortavam em silêncio).
-- **Dezembro na demo, conferido tela a tela:** custo R$ 212.044,54 · receita R$ 268.500,00 · margem
-  R$ 56.455,46 · diesel R$ 4.213,78 (676 L). Máquinas: 10.800 L comprados e 3.655 L de saldo, igual
-  ao tanque. Uma nota a conferir (NF 12345, mantida de propósito para a demo).
+- **Dezembro na demo, conferido tela a tela (antes do acerto da batata):** custo R$ 212.044,54 ·
+  receita R$ 268.500,00 · margem R$ 56.455,46 · diesel R$ 4.213,78 (676 L). Máquinas: 10.800 L
+  comprados e 3.655 L de saldo, igual ao tanque. Uma nota a conferir (NF 12345, mantida de propósito).
 - **Pacote do contador:** novembro passou a listar R$ 198.200 em compras (antes R$ 59.810) e dezembro
   R$ 4.760,60 (antes R$ 0) — ele lia só uma das duas tabelas de notas.
 - **Novos na tela:** botão "Classificar" numa conta sem categoria ou centro; a nota mostra a natureza
   ("Compra (entrada)") e o ICMS monofásico do diesel; o Fechamento leva direto às contas sem centro.
-- **Efeito na história da demo (acerto pela tela, em andamento):** os insumos da batata entraram no
-  estoque sem saída, então a batata ficou sem custo de insumo em nov/dez; o adubo do milho estava no
-  centro da soja; R$ 108.420 do milho de jan–fev/2027 aparecem como dinheiro parado no estoque.
+- **História da demo acertada pela tela (08/12, tela de saída do estoque, como um operador faria):**
+  a batata (35 ha) ganhou as aplicações que faltavam — 2 coberturas de ureia (5 t em 12/11, 4 t em
+  03/12) e 5 pulverizações semanais de mancozebe (87,5 kg cada, 05/11 a 03/12). Custo de insumo da
+  batata: R$ 30.085,44 em novembro e R$ 16.431,36 em dezembro. O adubo do milho (NF 8047, R$ 108.420)
+  já estava no Milho safrinha — Talhão 3 e fica no estoque até o plantio (jan–fev/2027).
+- **Dezembro depois do acerto, conferido em Atividades, Fechamento e Resultado:** custo
+  R$ 228.475,90 · receita R$ 268.500,00 · margem R$ 40.024,10 · diesel R$ 4.213,78 (676 L) também
+  no Início e em Máquinas.
+- **Perdas e ajustes do estoque com linha própria:** a perda de 18 L da conferência do tanque
+  (R$ 111,94) aparecia como "Sem centro de custo — Para classificar", sem ter como classificar, e
+  contradizia as pendências do Fechamento ("nenhuma conta sem centro"). Agora é a linha "Perdas e
+  ajustes do estoque" em Atividades, Fechamento e no pacote do contador; o total do mês não muda.
+  O Fechamento ganhou a linha "Total do mês" na tabela por centro.
 - **Em aberto (técnico, sem efeito na demo):** confirmar a entrada no estoque marca como validada só a
   nota da tabela antiga; o detalhe de nota estocada em parte mostra o valor cheio (com nota de rodapé);
   a exportação "Seus dados" e Operações ainda usam litros × preço.
-- Testes: 926 passando (38 novos de coerência) · tipos sem erro · versão de produção compila.
+- **Na fila (fora do caminho da demo):** "Recuperar acesso" no login do Gestão leva à tela do
+  Rastreio — trazer a recuperação de senha para o próprio Gestão. Primeira abertura de cada tela
+  depois de um deploy ou de horas parada leva 7–18 s (servidor "frio"); aquecida, 0,5–3,6 s.
+- Testes: 927 passando (39 de coerência) · tipos sem erro · versão de produção compila.
 
 ## 04/12/2026 — gráficos novos no Gestão
 

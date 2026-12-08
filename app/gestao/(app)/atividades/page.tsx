@@ -191,6 +191,23 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
             </Cartao>
           )}
 
+          {/* 08/12/2026: perda achada na conferência do tanque ou na contagem não tem centro
+              por natureza — linha própria, fora do "para classificar". Entra no total. */}
+          {r.ajustes > 0 && (
+            <div className="flex flex-col gap-1 rounded-2xl border border-[var(--border)] bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <p className="text-[.88rem] text-[var(--text-secondary)]">
+                <span className="font-semibold text-[var(--text-primary)]">Perdas e ajustes do estoque</span>
+                {" "}· conferência do tanque e contagens. Entram no custo total do mês, sem centro.
+              </p>
+              <p className="flex shrink-0 items-center gap-3 text-[.88rem]">
+                <strong className="tabular-nums text-[var(--text-primary)]">{brl(r.ajustes)}</strong>
+                <Link href="/gestao/estoque/movimentacoes?tipo=ajustes" className="font-semibold text-[var(--primary-hover)] underline underline-offset-2">
+                  Ver ajustes
+                </Link>
+              </p>
+            </div>
+          )}
+
           <p className="text-[.75rem] text-[var(--text-muted)]">
             Custo: contas a pagar com vencimento no mês, mais o que saiu do estoque no mês e o diesel abastecido (pelo custo do tanque;
             sem tanque, litros × preço). Receita: contas a receber com vencimento no mês. Compra que entrou no estoque não é custo na

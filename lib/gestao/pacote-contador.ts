@@ -552,7 +552,7 @@ export function montarPacoteXlsx(d: DadosPacote): PlanilhaXlsx[] {
   const comMovimento = resultado.linhas.filter((l) => l.custo > 0 || l.receita > 0);
   const temSemCentro = resultado.semCentro.custo > 0 || resultado.semCentro.receita > 0;
   add([negrito("Resultado por centro — contas pelo vencimento no mês, estoque e diesel pelo uso")]);
-  if (comMovimento.length === 0 && !temSemCentro) {
+  if (comMovimento.length === 0 && !temSemCentro && resultado.ajustes === 0) {
     add(nota("Sem movimento por centro neste mês."));
   } else {
     add([negrito("Centro"), negrito("Atividade"), negrito("Custo (R$)"), negrito("Receita (R$)"), negrito("Margem (R$)")]);
@@ -565,6 +565,10 @@ export function montarPacoteXlsx(d: DadosPacote): PlanilhaXlsx[] {
       const n = R.length + 1;
       const s = resultado.semCentro;
       add(["Sem centro de custo", "", dinheiro(s.custo), dinheiro(s.receita), dinheiro(s.receita - s.custo, `D${n}-C${n}`)]);
+    }
+    if (resultado.ajustes > 0) {
+      const n = R.length + 1;
+      add(["Perdas e ajustes do estoque", "Conferência e contagem", dinheiro(resultado.ajustes), dinheiro(0), dinheiro(-resultado.ajustes, `D${n}-C${n}`)]);
     }
     const ultima = R.length;
     add([

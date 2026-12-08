@@ -34,7 +34,12 @@ export type TituloRow = {
 };
 
 /** Saída do estoque com custo, pela data do uso (o mesmo ConsumoDemo do Resultado). */
-export type ConsumoRow = { data: string; custo: number; centroId: string | null };
+/**
+ * Saída do estoque com custo. `ajuste` = perda achada na conferência ou na
+ * contagem (tanque, vencido, quebra): sem centro, vai para a linha própria
+ * "Perdas e ajustes do estoque", não para "sem centro" (não há o que classificar).
+ */
+export type ConsumoRow = { data: string; custo: number; centroId: string | null; ajuste?: boolean };
 
 export type AbastecimentoRow = {
   data: string;
@@ -206,6 +211,8 @@ export type LinhaResultado = {
 export type ResultadoGeral = {
   linhas: LinhaResultado[];
   semCentro: { custoTitulos: number; custoConsumo: number; custoDiesel: number; custo: number; receita: number };
+  /** Perdas e ajustes do estoque sem centro (conferência do tanque, contagem). Entram no total. */
+  ajustes: number;
   total: { custo: number; receita: number; margem: number };
 };
 
@@ -247,8 +254,11 @@ export function resultadoPorCentro(
       if (custo !== 0) alvo(t.centro_custo_id).pagar += custo;
     } else if (t.tipo === "receber") alvo(t.centro_custo_id).receber += toNum(t.valor);
   }
+  let ajustes = 0;
   for (const c of extras.consumos ?? []) {
     if (!noPeriodo(c.data, periodo)) continue;
+    // Perda sem centro: linha própria (não é "para classificar").
+    if (c.ajuste && !(c.centroId && conhecidos.has(c.centroId))) { ajustes += toNum(c.custo); continue; }
     alvo(c.centroId).consumo += toNum(c.custo);
   }
   for (const ab of abastecimentos) {
@@ -280,7 +290,8 @@ export function resultadoPorCentro(
   });
 
   const semCusto = arred(sem.pagar + sem.consumo + sem.diesel);
-  const custoTotal = arred(linhas.reduce((s, l) => s + l.custo, 0) + semCusto);
+  const custoAjustes = arred(ajustes);
+  const custoTotal = arred(linhas.reduce((s, l) => s + l.custo, 0) + semCusto + custoAjustes);
   const receitaTotal = arred(linhas.reduce((s, l) => s + l.receita, 0) + sem.receber);
   return {
     linhas,
@@ -288,6 +299,7 @@ export function resultadoPorCentro(
       custoTitulos: arred(sem.pagar), custoConsumo: arred(sem.consumo), custoDiesel: arred(sem.diesel),
       custo: semCusto, receita: arred(sem.receber),
     },
+    ajustes: custoAjustes,
     total: { custo: custoTotal, receita: receitaTotal, margem: arred(receitaTotal - custoTotal) },
   };
 }

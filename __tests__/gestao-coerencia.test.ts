@@ -26,7 +26,7 @@ jest.mock("next/navigation", () => ({ redirect: jest.fn(), notFound: jest.fn() }
 import { comprasDieselDasNotas, estoqueTeorico, precoMedioPonderado, type ItemNotaDiesel } from "@/lib/gestao/diesel";
 import { ajustesDoTanque } from "@/lib/gestao/estoque";
 import {
-  custoDoAbastecimento, papelDoMovimento, parteDoTitulo, partesDasNotas, resultadoPorCentro, valorDiesel,
+  arred, custoDoAbastecimento, papelDoMovimento, parteDoTitulo, partesDasNotas, resultadoPorCentro, valorDiesel,
   type AbastecimentoRow, type CentroRow, type ParteNota, type TituloRow,
 } from "@/lib/gestao/resultado";
 import { custoDe, type Abastecimento } from "@/lib/gestao/diesel";
@@ -313,6 +313,19 @@ describe("3. dezembro da conta demo: o mesmo número em todas as telas", () => {
   it("o que foi para o estoque aparece só na memória do Resultado", () => {
     expect(linhaDe(d, "memoria:estoque")!.total).toBe(2424 + 27_270 + 18_870 + 9285);
     expect(linhaDe(d, "investimentos")!.total).toBe(17_100);
+  });
+
+  it("perda da conferência do tanque: linha própria (não 'sem centro'), total do mês igual", () => {
+    const comAjuste = CONSUMOS.map((c) => (c.custo === 111.94 ? { ...c, ajuste: true } : c));
+    const r2 = resultadoPorCentro(centros, TITULOS, ABAST, DEZ, { consumos: comAjuste, partesNotas: PARTES_DEZ });
+    expect(r2.ajustes).toBe(111.94);
+    expect(r2.semCentro.custoConsumo).toBe(arred(r.semCentro.custoConsumo - 111.94));
+    expect(r2.total).toEqual(r.total);
+    // Perda lançada num centro fica no centro (não vira "ajuste").
+    const noCentro = comAjuste.map((c) => (c.custo === 111.94 ? { ...c, centroId: "cria" } : c));
+    const r3 = resultadoPorCentro(centros, TITULOS, ABAST, DEZ, { consumos: noCentro, partesNotas: PARTES_DEZ });
+    expect(r3.ajustes).toBe(0);
+    expect(r3.total).toEqual(r.total);
   });
 });
 

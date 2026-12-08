@@ -159,7 +159,7 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
       </section>
 
       <Cartao titulo="Resultado por centro" className="mb-6">
-        {comMovimento.length === 0 && r.semCentro.custo === 0 && r.semCentro.receita === 0 ? (
+        {comMovimento.length === 0 && r.semCentro.custo === 0 && r.semCentro.receita === 0 && r.ajustes === 0 ? (
           <p className="py-2 text-[.9rem] text-[var(--text-muted)]">Sem movimento por centro neste mês.</p>
         ) : (
           <Tabela>
@@ -191,7 +191,26 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
                   <td className={`${td} text-right tabular-nums`}>{brl(r.semCentro.receita - r.semCentro.custo)}</td>
                 </tr>
               )}
+              {r.ajustes > 0 && (
+                <tr>
+                  <td className={td}>
+                    <span className="block font-medium">Perdas e ajustes do estoque</span>
+                    <span className="block text-[.75rem] text-[var(--text-muted)]">Conferência do tanque e contagens</span>
+                  </td>
+                  <td className={`${td} text-right tabular-nums`}>{brl(r.ajustes)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{brl(0)}</td>
+                  <td className={`${td} text-right font-semibold tabular-nums text-[var(--danger)]`}>{brl(-r.ajustes)}</td>
+                </tr>
+              )}
             </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-[var(--border-strong)]">
+                <th className={`${td} text-left font-semibold`} scope="row">Total do mês</th>
+                <td className={`${td} text-right font-semibold tabular-nums`}>{brl(r.total.custo)}</td>
+                <td className={`${td} text-right font-semibold tabular-nums`}>{brl(r.total.receita)}</td>
+                <td className={`${td} text-right font-semibold tabular-nums ${r.total.margem < 0 ? "text-[var(--danger)]" : ""}`}>{brl(r.total.margem)}</td>
+              </tr>
+            </tfoot>
           </Tabela>
         )}
         <p className="mt-3 text-[.75rem] text-[var(--text-muted)]">

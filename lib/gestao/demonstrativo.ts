@@ -43,7 +43,7 @@ export type TituloDemo = {
   fiscal_note_id?: string | null;
 };
 /** Saída do estoque com custo (não inclui a saída ligada a abastecimento). */
-export type ConsumoDemo = { data: string; custo: number; categoriaId: string | null; centroId: string | null };
+export type ConsumoDemo = { data: string; custo: number; categoriaId: string | null; centroId: string | null; ajuste?: boolean };
 /** Abastecimento pelo custo (custo da saída do tanque, ou litros × preço). */
 export type DieselDemo = { data: string; custo: number; centroId: string | null };
 export type CategoriaDemo = { id: string; grupo: string; nome: string; tipo: string; ordem?: number | null };
