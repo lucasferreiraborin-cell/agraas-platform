@@ -5,7 +5,7 @@
 > para a próxima entrega, sem cobrar tom.
 >
 > Origem: passagem de bastão de 05/09/2026, seção 6.
-> Última revisão: 2026-11-17 (D-11 a D-13; nota em D-03).
+> Última revisão: 2026-12-10 (D-15 decidida; pendências operacionais refeitas com o estado de hoje).
 
 ---
 
@@ -104,14 +104,12 @@ produção: 171 + 179 rodam sem erro e são idempotentes.
 voltam a gravar pelo site e pelo app.
 
 ### D-14 · Saldo das contas bancárias (186) *(03/12)*
-Escrita, testes verdes, **não aplicada**. **Padrão:** aguardar "pode ativar o saldo";
-com a ordem, ensaio desfeito + aplicação + teste pelo site. **Muda:** a projeção do
-Financeiro passa a partir do saldo real (hoje parte de zero, com aviso na tela).
-
-### D-15 · Fazenda simulada — onde gravar *(03/12)*
-Pedido do Lucas: "na minha conta". Na conta admin dele não dá para testar as telas
-(sem a senha dele). **Padrão sem resposta:** conta nova `simulacao@agraas.com.br` com
-login para os dois. Gravação no banco precisa de "pode gravar".
+Escrita, testes verdes, **não aplicada** (conferido em 10/12: colunas ausentes). **Padrão:**
+aguardar "pode ativar o saldo"; com a ordem, ensaio desfeito + aplicação + teste pelo site +
+saldos simulados nas 2 contas da demo. **Muda:** a projeção do Financeiro passa a partir do
+saldo real (hoje parte de zero, com aviso na tela); o Início da demo deixa de abrir com
+"entradas menos saídas" negativo. Desde 08/12 o Início não oferece "Informar saldo" enquanto
+isso (o link levava à tela "em ativação").
 
 ### D-16 · Site — o que volta *(03/12)*
 Saíram por falta de base: "Começar gratuitamente", "taxa prevista de 2%" do
@@ -141,16 +139,20 @@ lote + só em dias com acesso (−99% nesse item). **Padrão:** nada muda sem ok
 
 ## Pendências operacionais que só o Lucas resolve
 
-Entregar como lista de 5 minutos quando ele tiver janela. Origem: seção 7.
+Entregar como lista de 5 minutos quando ele tiver janela. Refeita em 10/12/2026 com o
+estado conferido no banco (a lista de setembro ficou no histórico do git).
 
-1. **Acesso ao banco** — autenticar o MCP do Supabase (`/mcp`) **ou** aprovar a
-   leitura do `.env.local`. Nunca colar a service key em chat.
-2. **Backup** — painel do Supabase → Database → Backups. Informar se há automático;
-   se não houver, autorizar `pg_dump` via cliente Postgres (sem Docker).
-3. **Confirmar a regra de casa** (D-10).
-4. **Dados da FSJBE até 12/09** + a ficha da fazenda (D-08).
-5. **Variável na Vercel** — já **não** é bloqueante (default `legacy`).
-   `FISCAL_WRITE_MODE=dual` só depois da migration 159 aplicada.
+1. **Crédito da Anthropic** — zerado desde 15/11 (FATO: a tarefa diária de análise falhou em
+   08, 09 e 10/12 com "credit balance too low"). Parados: leitura de nota por PDF/foto com IA
+   (PDF cai na leitura simples; foto pede XML ou PDF), cartão do painel, "Analisar com IA".
+   Passo: console.anthropic.com → Billing → crédito + recarga automática.
+2. **Plano Pro da Supabase** (D-19) — cópia de segurança diária. Bloqueia financeiro real.
+3. **Mandar a demo ao Felippe** — rascunho entregue em 08/12. Ninguém entrou na demo depois da
+   conferência de 08/12 (FATO: último login 08/12, 12h09 de Brasília).
+4. **FSJBE no Gestão** — quantas pessoas operam (define o multiusuário) e a planilha de
+   implantação preenchida (`Desktop\Agraas`). Gestão da FSJBE segue vazio (0 centros, 0 contas,
+   0 máquinas em 10/12).
+5. **Regra de casa** (D-10) e ficha da FSJBE (D-08) — seguem abertas, sem urgência nova.
 
 ---
 
@@ -162,4 +164,9 @@ criações — o mini ERP pedido pela iBoi. Revoga o "foco 100% pecuária bovina
 17/05 e a pausa de agricultura/ovinos/caprinos/aves **como direção**; as rotas
 antigas seguem pausadas até serem religadas ao núcleo único (centro de custo por
 atividade, migration 172). Validação de campo começa por bovino + grãos.
-Pendente: reescrever "Foco atual" do `CLAUDE.md`.
+"Foco atual" do `CLAUDE.md` reescrito (seção de 23/11/2026).
+
+### D-15 · Fazenda simulada — **decidida em 04/12/2026**
+Lucas: "simulação real na conta demo". Vai na `demo@agraas.com.br` (Fazenda Boa Vista,
+sem admin), lançada pela tela como um operador faria; números vivos em `docs/STATUS.md`.
+O padrão anterior (conta nova `simulacao@`) não foi usado.

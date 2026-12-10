@@ -3,7 +3,7 @@
 > **Página viva.** Responde "onde estamos?" sem você precisar perguntar.
 > Atualizada ao fim de cada bloco de trabalho, antes do commit.
 >
-> **Última atualização:** 08/12/2026 · números da demo iguais em todas as telas do Gestão · batata da demo com as aplicações lançadas pela tela · perdas do estoque com linha própria · em andamento: conferência visual (computador e celular) · fila: ok para o Felippe → onboarding da FSJBE no Gestão (bloqueado pela cópia de segurança, D-19)
+> **Última atualização:** 10/12/2026 · demo do Gestão conferida em 08/12 (computador e celular) e pronta para o Felippe — ninguém entrou nela desde então · crédito da IA zerado desde 15/11 · saldo bancário (D-14) e cópia de segurança (D-19) esperam o Lucas · fila: envio da demo → saldo → multiusuário → onboarding da FSJBE no Gestão
 
 
 
