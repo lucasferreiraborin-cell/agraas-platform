@@ -104,7 +104,7 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
                   .map((l) => ({
                     chave: l.centro.id,
                     rotulo: l.centro.nome,
-                    detalhe: [ATIVIDADES.find((a) => a.codigo === l.centro.atividade)?.nome, l.porBase ? `${brl(l.porBase.valor)} por ${l.porBase.unidade}` : null]
+                    detalhe: [ATIVIDADES.find((a) => a.codigo === l.centro.atividade)?.nome, l.porBase && l.custo > 0 ? `${brl(l.porBase.valor)} por ${l.porBase.unidade}` : null]
                       .filter(Boolean).join(" · "),
                     valor: l.margem,
                     dica: `Receita ${brl(l.receita)} · custo ${brl(l.custo)} · margem ${brl(l.margem)}`,
@@ -169,7 +169,8 @@ export default async function Atividades({ searchParams }: { searchParams: Promi
                                 {brl(l.margem)}
                               </td>
                               <td className={`${td} text-right tabular-nums`}>
-                                {l.porBase ? `${brl(l.porBase.valor)} / ${l.porBase.unidade}` : "—"}
+                                {/* Sem custo no mês, "R$ 0,00 / ha" não diz nada: traço. */}
+                                {l.porBase && l.custo > 0 ? `${brl(l.porBase.valor)} / ${l.porBase.unidade}` : "—"}
                               </td>
                             </tr>
                           ))}

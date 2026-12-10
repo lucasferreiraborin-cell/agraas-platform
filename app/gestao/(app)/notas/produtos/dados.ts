@@ -7,8 +7,14 @@ import {
 type Db = GestaoContexto["supabase"];
 type Registro = Record<string, unknown>;
 
-/** Linha de `products` — o catálogo único do estoque (decisão de 24/11/2026). */
-export type ProdutoLinha = ProdutoCanonico & { categoria: string | null; unidade: string | null };
+/**
+ * Linha de `products` — o catálogo único do estoque (decisão de 24/11/2026).
+ * `categoria` é a categoria fiscal antiga (texto); `categoriaGestao` é o nome da
+ * categoria do Gestão (categoria_gerencial_id) — a mesma que o Estoque mostra e a
+ * que vale na tela (10/12/2026: antes aparecia "Sem categoria" para produto com
+ * categoria do Gestão).
+ */
+export type ProdutoLinha = ProdutoCanonico & { categoria: string | null; categoriaGestao: string | null; unidade: string | null };
 export type ApelidoLinha = Apelido & {
   id: string;
   textoOriginal: string | null;
@@ -147,12 +153,12 @@ export async function carregarDePara(supabase: Db, clientId: string): Promise<Da
     porProduto: new Map(), fornecedores: new Map(),
   };
 
-  const [rp, ra] = await Promise.all([
+  const [rp, ra, rc] = await Promise.all([
     // Só produtos do próprio cliente: o catálogo global (client_id NULL) é
     // legível, mas a policy da 176 não deixa ligar apelido a ele.
     supabase
       .from("products")
-      .select("id, name, unit, category, ncm")
+      .select("id, name, unit, category, ncm, categoria_gerencial_id")
       .eq("client_id", clientId)
       .eq("active", true)
       .order("name")
@@ -163,16 +169,24 @@ export async function carregarDePara(supabase: Db, clientId: string): Promise<Da
       .eq("client_id", clientId)
       .order("created_at", { ascending: false })
       .limit(5000),
+    // Nomes das categorias do Gestão (as mesmas do Estoque). Falhar aqui só tira o nome da tela.
+    supabase.from("categorias_gerenciais").select("id, nome").eq("client_id", clientId).limit(1000),
   ]);
   if (tabelaAusente(ra.error)) return { ...vazio, ausente: true };
   if (rp.error || ra.error) console.error("[gestao/produtos] de-para:", rp.error?.message, ra.error?.message);
 
+  const nomeCategoria = new Map<string, string>();
+  for (const c of (rc.error ? [] : (rc.data ?? [])) as Registro[]) {
+    const nome = textoOuNull(c.nome);
+    if (nome) nomeCategoria.set(String(c.id), nome.trim());
+  }
   const produtos = ((rp.error ? [] : (rp.data ?? [])) as Registro[])
     .map<ProdutoLinha>((p) => ({
       id: String(p.id),
       nome: String(p.name ?? "").trim(),
       unidade: textoOuNull(p.unit),
       categoria: textoOuNull(p.category),
+      categoriaGestao: p.categoria_gerencial_id ? nomeCategoria.get(String(p.categoria_gerencial_id)) ?? null : null,
       ncm: textoOuNull(p.ncm),
     }))
     .filter((p) => p.nome.length > 0);

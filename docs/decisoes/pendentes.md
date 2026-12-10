@@ -120,6 +120,17 @@ marketplace, caso da FSJBE, números de mercado e a seção regulatória.
 `.claude/skills/agraas-fsjbe-guard` ainda diz "100% pecuária bovina". **Padrão:** segue
 valendo o CLAUDE.md (D-13); o guard só é reescrito com o ok do Lucas.
 
+### D-20 · Nomes reais na conta demo (188) *(10/12) — antes do Felippe abrir*
+O ensaio da demo achou, herdado do Rastreio: 11 notas de venda de gado com frigoríficos
+reais como comprador e numeração interna ("VENDA-BACKFILL-…"), as contas a receber
+ligadas com os mesmos nomes, vendas do Rastreio com o CNPJ verdadeiro desses compradores,
+e 2 notas sem relação com a fazenda (uma com XML de terceiro). A 188 troca tudo por
+fictício ("Frigorífico … Demo Ltda", CNPJ 99.999.999), renumera (1201–1211) e tira as 2
+notas — só na conta demo, por id, sem nome real no repositório. **Ensaio desfeito em
+10/12: rodou 2x sem erro, 0 nome real restante, soma das contas igual (R$ 69.908,65).**
+**Padrão:** aguardar "pode limpar". **Muda:** a lista de notas e os recebimentos da demo
+deixam de mostrar empresa real e código interno; os números das telas não mudam.
+
 ### D-19 · Banco SEM cópia de segurança automática *(04/12) — crítico*
 Conferido pela Management API em 04/12: **0 cópias de segurança** e recuperação ponto a ponto
 desligada (projeto no plano gratuito). Um erro grave ou exclusão acidental não tem volta —

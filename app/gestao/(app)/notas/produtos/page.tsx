@@ -265,7 +265,7 @@ function SeusProdutos({ produtos, porId, porProduto, fornecedores }: {
               <div className="min-w-0">
                 <p className="font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">{p.nome}</p>
                 <p className="text-[.78rem] text-[var(--text-muted)]">
-                  {[rotuloCategoria(p.categoria), p.unidade, p.ncm ? `NCM ${formatarNcm(p.ncm)}` : null].filter(Boolean).join(" · ")}
+                  {[p.categoriaGestao ?? rotuloCategoria(p.categoria), p.unidade, p.ncm ? `NCM ${formatarNcm(p.ncm)}` : null].filter(Boolean).join(" · ")}
                 </p>
               </div>
               <Selo tom={itens > 0 ? "verde" : "neutro"}>{itens} {itens === 1 ? "item" : "itens"}</Selo>

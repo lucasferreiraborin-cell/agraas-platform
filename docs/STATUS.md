@@ -9,6 +9,25 @@
 
 ---
 
+## 10/12/2026 — ensaio da demo como o Felippe (véspera)
+
+- **Varredura de 160 telas do Gestão** com o login da demo (todos os links, computador):
+  todas abrem, sem erro, sem "NaN"/"undefined", sem erro no console. Downloads do pacote do
+  contador (Excel) e de "meus dados" (zip) funcionam; a planilha bate com as telas (custo
+  R$ 228.475,90 · receita R$ 268.500,00 · margem R$ 40.024,10, com "Perdas e ajustes").
+- **Conferência da NF 12345** (a ação que o Felippe consegue fazer sozinho): abre em 1,3 s,
+  produto sugerido certo ("Lembrado"), 40 sacos → 1.200 kg, custo da nota mantido. Não foi
+  confirmada, para continuar disponível para ele.
+- **Corrigido:** "Produtos da nota" mostrava "Sem categoria" para produto com categoria (a tela
+  lia a categoria fiscal antiga, não a do Gestão); Atividades mostrava "R$ 0,00 / ha" em centro
+  sem custo no mês — agora "—".
+- **Achado que precisa de ordem (D-20):** nomes e CNPJs de frigoríficos reais em notas, contas
+  e vendas antigas da demo, numeração interna à vista e 2 notas sem relação. Limpeza escrita,
+  ensaiada e desfeita; aplica com "pode limpar".
+- **Lacuna de produto anotada:** o plano de contas do contador da demo é só de pecuária (falta
+  conta para adubo, defensivo, semente, venda de grãos, arrendamento) — várias categorias ficam
+  "sem conta do contador".
+
 ## 08/12/2026 — números da demo iguais em todas as telas
 
 - **Achado da simulação:** o mesmo mês dava custos diferentes conforme a tela (R$ 236 mil × R$ 242 mil)
