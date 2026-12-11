@@ -26,6 +26,8 @@
   aplicado é o do arquivo), cada uma ensaiada e desfeita antes.
 - Dezembro continua igual em todas as telas: custo R$ 228.475,90 · receita R$ 268.500,00 ·
   margem R$ 40.024,10.
+- **Celular:** com o saldo ligado, o cartão do Início cortava os três valores ("R$ 211.3…");
+  agora o saldo de hoje ocupa a linha e Entra/Sai ficam embaixo (conferido em 390 px e 1440 px).
 - **Falta só o Lucas:** crédito da Anthropic (foto/PDF de nota).
 
 ## 10/12/2026 — ensaio da demo como o Felippe (véspera)
