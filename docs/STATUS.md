@@ -3,11 +3,30 @@
 > **Página viva.** Responde "onde estamos?" sem você precisar perguntar.
 > Atualizada ao fim de cada bloco de trabalho, antes do commit.
 >
-> **Última atualização:** 10/12/2026 · demo do Gestão conferida em 08/12 (computador e celular) e pronta para o Felippe — ninguém entrou nela desde então · crédito da IA zerado desde 15/11 · saldo bancário (D-14) e cópia de segurança (D-19) esperam o Lucas · fila: envio da demo → saldo → multiusuário → onboarding da FSJBE no Gestão
+> **Última atualização:** 11/12/2026 · demo do Gestão fechada para o Felippe: nomes reais fora (D-20) e saldo bancário ligado (D-14), ambos aplicados e conferidos na tela · crédito da IA zerado desde 15/11 e cópia de segurança (D-19) esperam o Lucas · fila: retorno do Felippe → multiusuário → onboarding da FSJBE no Gestão
 
 
 
 ---
+
+## 11/12/2026 — demo fechada para o Felippe (ordem do Lucas: "pode tocar")
+
+- **Nomes reais fora da demo (D-20, aplicada):** as 11 vendas antigas agora têm compradores
+  fictícios ("Frigorífico … Demo Ltda", CNPJ 99.999.999) e números 1201–1211; a compra de ração
+  virou "Nutrição Animal Demo Ltda"; as 2 notas sem relação saíram (24 → 22 notas). Conferido no
+  banco (0 nome ou CNPJ real em notas, contas e vendas; soma das contas igual, R$ 69.908,65) e na
+  tela (Notas, detalhe, Maiores clientes).
+- **Saldo bancário ligado (D-14, aplicada)** e informado pela tela nas 2 contas da demo
+  (simulado): BB R$ 142.380,00 + Sicredi R$ 68.950,00 = **R$ 211.330,00** no fim de 10/12.
+  Início: **"Saldo previsto em 30 dias R$ 163.446,70"** (antes "−R$ 47.883, entradas menos
+  saídas"). Visão geral: +R$ 163.447 (30 d) · +R$ 21.582 (60 d) · −R$ 111.054 (90 d) e o aviso
+  "o caixa fica negativo na semana de 15/01" (adubo da soja, semente e adubo do milho vencem
+  juntos em 15/01; a venda da soja entra em 29/01).
+- As duas aplicações pelo caminho de sempre (registro oficial + conferência de que o texto
+  aplicado é o do arquivo), cada uma ensaiada e desfeita antes.
+- Dezembro continua igual em todas as telas: custo R$ 228.475,90 · receita R$ 268.500,00 ·
+  margem R$ 40.024,10.
+- **Falta só o Lucas:** crédito da Anthropic (foto/PDF de nota).
 
 ## 10/12/2026 — ensaio da demo como o Felippe (véspera)
 

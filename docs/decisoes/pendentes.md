@@ -5,7 +5,7 @@
 > para a próxima entrega, sem cobrar tom.
 >
 > Origem: passagem de bastão de 05/09/2026, seção 6.
-> Última revisão: 2026-12-10 (D-15 decidida; pendências operacionais refeitas com o estado de hoje).
+> Última revisão: 2026-12-11 (D-14 e D-20 aplicadas; D-15 decidida em 04/12).
 
 ---
 
@@ -103,14 +103,6 @@ produção: 171 + 179 rodam sem erro e são idempotentes.
 **Muda quando vier:** pesagem, aplicação, movimentação, RFID e certificação
 voltam a gravar pelo site e pelo app.
 
-### D-14 · Saldo das contas bancárias (186) *(03/12)*
-Escrita, testes verdes, **não aplicada** (conferido em 10/12: colunas ausentes). **Padrão:**
-aguardar "pode ativar o saldo"; com a ordem, ensaio desfeito + aplicação + teste pelo site +
-saldos simulados nas 2 contas da demo. **Muda:** a projeção do Financeiro passa a partir do
-saldo real (hoje parte de zero, com aviso na tela); o Início da demo deixa de abrir com
-"entradas menos saídas" negativo. Desde 08/12 o Início não oferece "Informar saldo" enquanto
-isso (o link levava à tela "em ativação").
-
 ### D-16 · Site — o que volta *(03/12)*
 Saíram por falta de base: "Começar gratuitamente", "taxa prevista de 2%" do
 marketplace, caso da FSJBE, números de mercado e a seção regulatória.
@@ -119,17 +111,6 @@ marketplace, caso da FSJBE, números de mercado e a seção regulatória.
 ### D-17 · Guard de comunicação desatualizado *(03/12)*
 `.claude/skills/agraas-fsjbe-guard` ainda diz "100% pecuária bovina". **Padrão:** segue
 valendo o CLAUDE.md (D-13); o guard só é reescrito com o ok do Lucas.
-
-### D-20 · Nomes reais na conta demo (188) *(10/12) — antes do Felippe abrir*
-O ensaio da demo achou, herdado do Rastreio: 11 notas de venda de gado com frigoríficos
-reais como comprador e numeração interna ("VENDA-BACKFILL-…"), as contas a receber
-ligadas com os mesmos nomes, vendas do Rastreio com o CNPJ verdadeiro desses compradores,
-e 2 notas sem relação com a fazenda (uma com XML de terceiro). A 188 troca tudo por
-fictício ("Frigorífico … Demo Ltda", CNPJ 99.999.999), renumera (1201–1211) e tira as 2
-notas — só na conta demo, por id, sem nome real no repositório. **Ensaio desfeito em
-10/12: rodou 2x sem erro, 0 nome real restante, soma das contas igual (R$ 69.908,65).**
-**Padrão:** aguardar "pode limpar". **Muda:** a lista de notas e os recebimentos da demo
-deixam de mostrar empresa real e código interno; os números das telas não mudam.
 
 ### D-19 · Banco SEM cópia de segurança automática *(04/12) — crítico*
 Conferido pela Management API em 04/12: **0 cópias de segurança** e recuperação ponto a ponto
@@ -158,8 +139,7 @@ estado conferido no banco (a lista de setembro ficou no histórico do git).
    (PDF cai na leitura simples; foto pede XML ou PDF), cartão do painel, "Analisar com IA".
    Passo: console.anthropic.com → Billing → crédito + recarga automática.
 2. **Plano Pro da Supabase** (D-19) — cópia de segurança diária. Bloqueia financeiro real.
-3. **Mandar a demo ao Felippe** — rascunho entregue em 08/12. Ninguém entrou na demo depois da
-   conferência de 08/12 (FATO: último login 08/12, 12h09 de Brasília).
+3. ~~Mandar a demo ao Felippe~~ — enviada pelo Lucas em 10/12; ele abre em 11/12.
 4. **FSJBE no Gestão** — quantas pessoas operam (define o multiusuário) e a planilha de
    implantação preenchida (`Desktop\Agraas`). Gestão da FSJBE segue vazio (0 centros, 0 contas,
    0 máquinas em 10/12).
@@ -176,6 +156,21 @@ criações — o mini ERP pedido pela iBoi. Revoga o "foco 100% pecuária bovina
 antigas seguem pausadas até serem religadas ao núcleo único (centro de custo por
 atividade, migration 172). Validação de campo começa por bovino + grãos.
 "Foco atual" do `CLAUDE.md` reescrito (seção de 23/11/2026).
+
+### D-20 · Nomes reais na conta demo (188) — **aplicada em 11/12/2026**
+Ordem do Lucas em 11/12 ("Pode tocar, precisamos fechar isso hoje já"). Herdado do Rastreio:
+11 vendas de gado com frigoríficos reais (e o CNPJ verdadeiro nas vendas ligadas), numeração
+interna e 2 notas sem relação. Agora: "Frigorífico … Demo Ltda" (CNPJ 99.999.999), números
+1201–1211, "Nutrição Animal Demo Ltda" (48213); as 2 notas saíram. Ensaio desfeito em 10/12;
+aplicada pelo caminho de sempre; conferida no banco (0 nome/CNPJ real, soma das contas igual,
+R$ 69.908,65) e na tela. Sem volta automática (nome real não entra no repositório): a cópia
+de 04/12 restaura.
+
+### D-14 · Saldo das contas bancárias (186) — **aplicada em 11/12/2026**
+Mesma ordem de 11/12. Ensaio desfeito (2x, regra "saldo e data juntos" recusando saldo sem
+data) e aplicação; saldos simulados informados pela tela na demo (BB R$ 142.380,00 + Sicredi
+R$ 68.950,00, fim de 10/12). O Início abre com "Saldo previsto em 30 dias R$ 163.446,70" e a
+Visão geral avisa "o caixa fica negativo na semana de 15/01".
 
 ### D-15 · Fazenda simulada — **decidida em 04/12/2026**
 Lucas: "simulação real na conta demo". Vai na `demo@agraas.com.br` (Fazenda Boa Vista,
