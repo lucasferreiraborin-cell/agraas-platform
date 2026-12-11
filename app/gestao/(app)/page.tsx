@@ -196,9 +196,11 @@ export default async function Inicio() {
           </div>
         )}
         {!financeiroAusente && projecaoOk && (
-          <dl className={`mt-6 grid gap-3 border-t border-white/15 pt-5 ${saldoHoje != null ? "grid-cols-3" : "grid-cols-2"}`}>
+          // 11/12/2026: com saldo, três valores não cabem lado a lado no celular (cortavam em
+          // "R$ 211.3…"): lá o saldo de hoje ocupa a linha e Entra/Sai ficam embaixo.
+          <dl className={`mt-6 grid grid-cols-2 gap-3 border-t border-white/15 pt-5 ${saldoHoje != null ? "sm:grid-cols-3" : ""}`}>
             {saldoHoje != null && (
-              <div className="min-w-0">
+              <div className="col-span-2 min-w-0 sm:col-span-1">
                 <dt className="text-[.74rem] text-white/75">Saldo hoje</dt>
                 <dd className="mt-0.5 truncate text-[1.1rem] font-semibold tabular-nums">{brl(saldoHoje)}</dd>
               </div>
